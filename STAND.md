@@ -1,7 +1,7 @@
 # Stand 26.12.2026
 
 ## Fertig
-- Alle vier Etappen sind gebaut, die Debug-APK liegt unter `lieferung/` (im GitHub-Repository als Release-Datei, weil sie über 100 MB groß ist).
+- Alle vier Etappen sind gebaut, die Debug-APK liegt unter `lieferung/` (nicht im GitHub-Repository, weil sie über 100 MB groß ist).
 - Tests: core 160, vision 25, app 157, alle grün; Lint ohne Fehler.
 - Prüfrunden: 5 Prüfberichte und eine Schlussprüfung in `berichte/`, Status aller Befunde in `berichte/chief.md`.
 
