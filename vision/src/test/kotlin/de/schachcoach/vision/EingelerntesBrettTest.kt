@@ -80,7 +80,7 @@ class EingelerntesBrettTest {
 
     @Test
     fun fotoAusschnitteWieErweitert() {
-        System.loadLibrary(Core.NATIVE_LIBRARY_NAME)
+        ladeOpenCv()
         val bild = Mat(700, 900, CvType.CV_8UC3)
         Core.randu(bild, 0.0, 255.0)
         Imgproc.GaussianBlur(bild, bild, Size(9.0, 9.0), 2.0)

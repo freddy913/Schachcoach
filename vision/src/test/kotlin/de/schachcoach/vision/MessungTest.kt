@@ -14,8 +14,16 @@ import kotlin.math.hypot
 /** Eine Zeile aus wahrheit.csv. */
 data class Fall(val datei: File, val typ: String, val fen: String, val gedreht: Boolean, val koord: String, val ecken: List<Point>)
 
+/** Offline-Skript: OpenCV des Betriebssystems. Gradle: die in org.openpnp:opencv enthaltene Bibliothek. */
+fun ladeOpenCv() = try {
+    Class.forName("nu.pattern.OpenCV").getMethod("loadLocally").invoke(null)
+    Unit
+} catch (_: ClassNotFoundException) {
+    System.loadLibrary("opencv_java460")
+}
+
 object Testdaten {
-    init { System.loadLibrary("opencv_java460") }
+    init { ladeOpenCv() }
 
     val standard = File("src/test/resources/vision")
 

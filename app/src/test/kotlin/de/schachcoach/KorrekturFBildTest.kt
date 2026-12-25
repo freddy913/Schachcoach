@@ -106,6 +106,22 @@ class KorrekturFBildTest {
         assertEquals(p[1], vm.zustand.value.eintrag(1)!!.platzierung)
     }
 
+    /** Schlussprüfung S1: Nur das Zugrecht zu wählen macht ein ungelesenes Bild nicht fertig. */
+    @Test fun s1ZugrechtAlleinMachtUngelesenesBildNichtFertig() {
+        erkennung.haengt = CompletableDeferred()
+        val vm = mehr()
+        vm.nimm(listOf(testBild()), ersetzen = true)
+        warte { erkennung.fotoAufrufe.isNotEmpty() }
+        vm.abbrechen()
+        erkennung.haengt = null
+        vm.bearbeite(1)
+        vm.aendere { it.copy(fen = it.fen.replace(" w ", " b ")) }
+        assertEquals(Bildstatus.OFFEN, vm.zustand.value.eintrag(1)!!.status)
+        erkennung.gib(p[2])
+        vm.bearbeite(null); vm.fortsetzen(); vm.ruhig()
+        assertEquals(p[2], vm.zustand.value.eintrag(1)!!.platzierung)
+    }
+
     @Test fun f07ErneutesSpeichernLegtKeinDoppelAn() {
         val vm = mehr()
         vm.lies(p[0], p[1], p[2])

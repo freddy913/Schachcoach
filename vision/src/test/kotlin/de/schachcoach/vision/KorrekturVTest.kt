@@ -18,7 +18,7 @@ import org.opencv.imgproc.Imgproc
 /** Tests zu den Befunden V1-V10 aus berichte/pruefung_V.md. */
 class KorrekturVTest {
     init {
-        System.loadLibrary(Core.NATIVE_LIBRARY_NAME)
+        ladeOpenCv()
     }
 
     private val hell = Scalar(240.0, 217.0, 181.0)

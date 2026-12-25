@@ -213,8 +213,9 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
         val z = _zustand.value
         val alt = z.bearbeitet?.let(z::eintrag) ?: return
         var neu = f(alt)
-        // Wer ein nicht lesbares Bild von Hand füllt, will es verwenden.
-        if (neu.fen != alt.fen) neu = neu.copy(status = Bildstatus.FERTIG)
+        // Wer ein nicht lesbares Bild von Hand füllt, will es verwenden. Nur Figuren zählen: Das
+        // Zugrecht allein macht aus einem ungelesenen Bild kein fertiges (sonst bliebe es leer).
+        if (neu.platzierung != alt.platzierung) neu = neu.copy(status = Bildstatus.FERTIG)
         if (neu.korrigiertGegenueber(alt)) neu = neu.copy(korrigiert = true)
         ersetze(neu)
     }

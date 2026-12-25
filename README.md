@@ -8,6 +8,10 @@ Android-App für Schachanalyse: Bilder und Fotos einlesen, Stellungen einrichten
 
 Voraussetzung: Android 8.0 oder neuer, 64-Bit-Gerät (arm64-v8a).
 
+## Nur privat nutzen, solange das Fotomodell enthalten ist
+
+`app/src/main/assets/figuren_foto.tflite` ist mit ChessReD trainiert (CC BY-NC-SA 4.0). Vor einer Veröffentlichung oder Weitergabe der App diese Datei entfernen oder mit anderen Daten neu trainieren. Ohne die Datei liest die App weiter Screenshots; Fotos laufen dann über das Screenshot-Modell und werden schlecht erkannt. Einzelheiten in `LIZENZEN.md`.
+
 ## Selbst bauen
 
 Nötig: JDK 17 oder neuer, Android SDK mit `platforms;android-37.2` und Build-Tools, Internet für die Bibliotheken.
@@ -30,6 +34,10 @@ Ohne `STOCKFISH` schlagen die Engine-Tests fehl; das ist Absicht. Bildschirmfoto
 Auf dem Gerät prüft `adb shell am start -n de.schachcoach/.SelbsttestActivity` (nur Debug-Version) Stockfish, OpenCV, LiteRT und PGN; Ergebnis im Logcat unter `SELBSTTEST`.
 
 Für einen x86-Emulator: ein für Android x86_64 gebautes Stockfish nach `app/emulator/jniLibs/x86_64/libstockfish.so` legen und mit `-PemulatorAbi=x86_64` bauen. Diese Variante nie ausliefern.
+
+## Eigene Beispielbilder
+
+Screenshots nach `beispiele/screenshots`, Fotos nach `beispiele/fotos`, dazu wenn möglich eine `loesungen.csv` (Datei, FEN). Bisher liegen keine vor; die Trefferquote auf deinen Bildern ist deshalb unbekannt.
 
 ## Aufbau
 
