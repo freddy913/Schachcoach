@@ -1,0 +1,10 @@
+local.properties
+.gradle/
+build/
+.kotlin/
+*.iml
+.idea/
+__pycache__/
+*.pyc
+app/src/main/jniLibs/
+toolchain/
