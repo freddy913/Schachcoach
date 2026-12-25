@@ -60,7 +60,8 @@ fun pfeilFarbe(art: PfeilArt): Color = when (art) {
     PfeilArt.FOLGE -> Color(0x88146C4E)
     PfeilArt.NEBEN -> Color(0x88555F8A)
     PfeilArt.HINWEIS -> Color(0xDD1F5FA8)
-    PfeilArt.ALTERNATIVE -> Color(0xCCB0421F)
+    // Die Alternative ist der bessere Zug: Farbe wie „bester Zug“, nicht Warnrot.
+    PfeilArt.ALTERNATIVE -> Color(0xDD1E6B3A)
 }
 
 /**

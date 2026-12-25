@@ -61,8 +61,8 @@ class EingelerntesBrett private constructor(private val prototypen: Array<FloatA
 
     companion object {
         const val KLASSEN = 13
-        const val ANTEIL = 0.5f
-        const val TEMPERATUR = 0.1f
+        const val ANTEIL = 0.7f
+        const val TEMPERATUR = 0.05f
         private const val KENNUNG = 0x53434231 // "SCB1"
 
         /** Klassen der Grundstellung in FEN-Reihenfolge (0 = a8). */

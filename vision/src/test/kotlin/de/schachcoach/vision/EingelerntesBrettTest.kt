@@ -62,7 +62,7 @@ class EingelerntesBrettTest {
     fun fehlendeKlasseBekommtNurSoftmax() {
         val brett = EingelerntesBrett.lerne(listOf(floatArrayOf(1f, 0f)), listOf(0))
         val kopie = EingelerntesBrett.lade(brett.serialisiere())
-        val p = kopie.mische(arrayOf(eins(4)), arrayOf(floatArrayOf(0f, 1f)))[0]
+        val p = kopie.mische(arrayOf(eins(4)), arrayOf(floatArrayOf(0f, 1f)), anteil = 0.5f)[0]
         assertEquals(0.5f, p[4], 1e-6f)
         assertEquals(0.5f, p[0], 1e-6f)
     }

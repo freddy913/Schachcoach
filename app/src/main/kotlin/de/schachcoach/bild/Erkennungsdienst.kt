@@ -48,9 +48,9 @@ class LiteRtErkennungsdienst(private val context: Context) : Erkennungsdienst {
                 val finder = Brettfinder()
                 val fund = if (ecken == null) finder.finde(bild) else finder.ausEcken(bild, ecken)
                 // Ohne Brett liefert Bilderkennung.erkenne die passende leere Erkennung.
-                if (fund == null) return@withLock Bilderkennung(finder, erkenner(bild, null)).erkenne(bild)
+                if (fund == null) return@withLock Bilderkennung(finder, erkenner(bild, null), SCHWELLE).erkenne(bild)
                 try {
-                    Bilderkennung(finder, erkenner(bild, fund)).erkenne(bild, fund)
+                    Bilderkennung(finder, erkenner(bild, fund), SCHWELLE).erkenne(bild, fund)
                 } finally {
                     fund.gibFrei()
                 }
@@ -77,5 +77,7 @@ class LiteRtErkennungsdienst(private val context: Context) : Erkennungsdienst {
     private companion object {
         const val SCREENSHOT_MODELL = "figuren_screenshot.tflite"
         const val FOTO_MODELL = "figuren_foto.tflite"
+        /** Felder unter dieser Modellkonfidenz werden als unsicher markiert (berichte/D.md). */
+        const val SCHWELLE = 0.99
     }
 }

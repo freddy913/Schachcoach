@@ -139,6 +139,7 @@ class OberflaechenTest {
         starte()
         tippe("start_gespeichert")
         tippe("partie_$id")
+        bis("zug_1") // erst dann ist das Menü bedienbar
         tippe("menue")
         tippe("bearbeiten")
         bis("analysieren")

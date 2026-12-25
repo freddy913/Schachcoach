@@ -178,7 +178,7 @@ def keras_netz(g, temperatur):
     z = d(m)
     d.set_weights([g['aus.weight'].T, g['aus.bias']])
     s = L.Softmax(name='a_softmax')(L.Rescaling(1.0 / temperatur)(z))
-    return tf.keras.Model(ein, [s, m])
+    return tf.keras.Model(ein, [m, s])  # Konverter dreht die Reihenfolge: TFLite 0 = Softmax, 1 = Merkmale
 
 
 def exportiere(a):
@@ -191,7 +191,7 @@ def exportiere(a):
     vx = np.load(os.path.join(ARBEIT, 'val_x.npy'), mmap_mode='r')
     vy = torch.from_numpy(np.load(os.path.join(ARBEIT, 'val_y.npy')).astype(np.int64))
     z = logits(netz, vx)
-    temps = np.arange(0.6, 3.01, 0.05)
+    temps = np.arange(0.3, 3.01, 0.05)
     T = float(temps[int(np.argmin([F.cross_entropy(z / float(t), vy).item() for t in temps]))])
     print('Temperatur', round(T, 2))
     k = keras_netz({n: v.numpy() for n, v in netz.state_dict().items()}, T)
