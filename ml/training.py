@@ -37,6 +37,18 @@ class Netz(nn.Module):
         return self.aus(self.drop(x.permute(0, 2, 3, 1).flatten(1)))
 
 
+class Verbund:
+    """Mehrere memmap-Dateien wie ein Feld ansprechen (Indizes aufsteigend sortiert)."""
+
+    def __init__(self, teile):
+        self.teile = teile
+        self.grenzen = np.cumsum([0] + [len(t) for t in teile])
+
+    def __getitem__(self, idx):
+        schnitte = np.searchsorted(idx, self.grenzen)
+        return np.concatenate([t[idx[a:b] - g] for t, g, a, b in zip(self.teile, self.grenzen, schnitte, schnitte[1:])])
+
+
 def stapel(x, y, idx, rng, augment):
     bx = torch.from_numpy(np.ascontiguousarray(x[idx])).permute(0, 3, 1, 2).float().div_(255)
     by = torch.from_numpy(y[idx].astype(np.int64))
@@ -67,14 +79,16 @@ def main():
     p.add_argument("--minuten", type=float, default=50, help="Zeitbudget")
     p.add_argument("--batch", type=int, default=192)
     p.add_argument("--lr", type=float, default=4e-3)
+    p.add_argument("--daten", nargs="+", default=["train"], help="Namen der Kacheldateien unter /tmp/ml")
     p.add_argument("--weiter", action="store_true", help="von /tmp/ml/bestes.pt weitertrainieren")
     p.add_argument("--threads", type=int, default=1, help="1 ist auf ausgelasteten Rechnern am schnellsten")
     a = p.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(1)
     rng = np.random.default_rng(1)
-    x = np.load(TMP / "train_x.npy", mmap_mode="r")
-    y = np.load(TMP / "train_y.npy")
+    xs = [np.load(TMP / f"{n}_x.npy", mmap_mode="r") for n in a.daten]
+    y = np.concatenate([np.load(TMP / f"{n}_y.npy") for n in a.daten])
+    x = Verbund(xs)
     vx, vy = np.load(TMP / "val_x.npy"), np.load(TMP / "val_y.npy")
     netz = Netz().to(memory_format=torch.channels_last)
     if a.weiter:

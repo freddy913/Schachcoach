@@ -6,6 +6,7 @@ Die Temperatur der Softmax wird auf den Validierungskacheln (nur Trainingssätze
 import argparse
 import hashlib
 import os
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
@@ -74,12 +75,12 @@ def main():
     ref = torch.softmax(z[:64] / T, 1).numpy()
     print("max. Abweichung Keras/PyTorch:", float(np.abs(k(probe).numpy() - ref).max()))
 
-    @tf.function(input_signature=[tf.TensorSpec([None, 64, 64, 3], tf.float32, name="kacheln")])
-    def f(x):
-        return k(x, training=False)
-
-    conv = tf.lite.TFLiteConverter.from_concrete_functions([f.get_concrete_function()], k)
-    modell = conv.convert()
+    # Umweg über SavedModel: so werden die Gewichte zuverlässig als Konstanten eingebettet
+    with tempfile.TemporaryDirectory() as ordner:
+        k.export(ordner, verbose=False, input_signature=[tf.TensorSpec([None, 64, 64, 3], tf.float32, name="kacheln")])
+        modell = tf.lite.TFLiteConverter.from_saved_model(ordner).convert()
+    if len(modell) < 500_000:
+        raise SystemExit(f"Modell verdächtig klein ({len(modell)} Byte): Gewichte fehlen")
     ZIEL.parent.mkdir(exist_ok=True)
     ZIEL.write_bytes(modell)
 
@@ -92,6 +93,7 @@ def main():
         it.set_tensor(ein, probe[:n])
         it.invoke()
         aus = it.get_tensor(it.get_output_details()[0]["index"])
+        assert np.abs(aus - ref[:n]).max() < 1e-3, "TFLite weicht von PyTorch ab"
         print(f"N={n}: Ausgabe {aus.shape}, max. Abweichung TFLite/PyTorch {np.abs(aus - ref[:n]).max():.2e}")
     print(f"Größe {len(modell)} Byte, SHA-256 {hashlib.sha256(modell).hexdigest()}")
 

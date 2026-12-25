@@ -5,6 +5,7 @@ import de.schachcoach.core.engine.EngineFehler
 import de.schachcoach.core.engine.Suchergebnis
 import de.schachcoach.core.engine.Suchoptionen
 import de.schachcoach.core.engine.intern.*
+import de.schachcoach.core.feedback.Nachpruefung
 import de.schachcoach.core.feedback.ZugBewerter
 import de.schachcoach.core.feedback.ZugBewertung
 import kotlin.coroutines.cancellation.CancellationException
@@ -49,7 +50,8 @@ class PartieAuswerter(private val engine: Engine) {
             val vor = requireNotNull(suche(halbzug.fen))
             val nach = suche(b.nach(z).fen)
             val voriger = partie.getOrNull(i - 1)?.let { ZugBewerter.schlag(it.fen, it.zugUci) }
-            bewertungen += ZugBewerter.bewerte(halbzug.fen, halbzug.zugUci, vor, nach, voriger)
+            // Die lange Suche der Nachprüfung geht bewusst am Zwischenspeicher vorbei.
+            bewertungen += Nachpruefung.bewerte(engine, halbzug.fen, halbzug.zugUci, vor, nach, voriger, optionen)
             fortschritt(i + 1, partie.size)
         }
         return Auswertungslogik.erstelle(bewertungen, farbe, frueher)

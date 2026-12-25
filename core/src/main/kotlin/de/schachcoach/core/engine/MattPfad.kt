@@ -20,7 +20,10 @@ sealed interface MattErgebnis {
     data class SetztMatt(val mattIn: Int, val varianten: List<MattVariante>, val weitere: List<Variante>, val abgebrochen: Boolean) : MattErgebnis
     /** Der Seite am Zug droht ein unvermeidbares Matt. */
     data class WirdMattgesetzt(val mattIn: Int, val varianten: List<MattVariante>, val abgebrochen: Boolean) : MattErgebnis
-    /** Kein erzwungenes Matt gefunden; [varianten] zeigen die beste Fortsetzung (Rang 1 zuerst). */
+    /**
+     * Kein erzwungenes Matt gefunden; [varianten] zeigen die beste Fortsetzung (Rang 1 zuerst).
+     * Achtung: `varianten.isEmpty() && abgebrochen` heißt „abgebrochen“, nicht „kein Matt“.
+     */
     data class KeinMatt(val varianten: List<Variante>, val abgebrochen: Boolean) : MattErgebnis
     data class Beendet(val art: Spielende) : MattErgebnis
 }

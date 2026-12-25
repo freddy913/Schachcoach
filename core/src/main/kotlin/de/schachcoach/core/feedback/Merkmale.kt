@@ -115,13 +115,20 @@ object Merkmale {
     }
 
     /**
+     * „Fremdes Schach“: Der König der Gegenseite von [seite] steht im Schach, und nicht allein durch
+     * die Figur auf [von] (Abzug, Doppelschach, Rochadeturm).
+     */
+    fun fremdesSchach(b: Board, von: Square, seite: Side): Boolean =
+        angreifer(b, b.getKingSquare(seite.flip()), seite).any { it != von }
+
+    /**
      * Ziele einer Gabel der Figur auf [von] (leer, wenn keine). Ziele sind König, wertvollere oder
      * ungedeckte Figuren ab Leichtfigur; die Gabelfigur selbst darf nicht mit Gewinn schlagbar sein.
      */
     fun gabelZiele(b: Board, von: Square): List<Pair<Square, PieceType>> {
         val f = b.figur(von) ?: return emptyList()
         val seite = f.pieceSide
-        if (f.pieceType == PieceType.KING || von in gefesselte(b, seite)) return emptyList()
+        if (f.pieceType == PieceType.KING || von in gefesselte(b, seite) || fremdesSchach(b, von, seite)) return emptyList()
         val gegnerAmZug = if (b.sideToMove != seite) b else zugrechtGetauscht(b) ?: return emptyList()
         if (tauschwert(gegnerAmZug, von) > 0) return emptyList()
         val ziele = b.figurenVon(seite.flip()).filter { (feld, art) ->

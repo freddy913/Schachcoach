@@ -55,7 +55,7 @@ class AussagenTest {
     @Test fun zurueckschlagen() {
         val fen = "4k3/8/8/8/3n4/8/8/3QK3 w - - 0 1"
         val mit = gut(fen, "d1d4", voriger = Square.D4 to PieceType.KNIGHT)
-        assertEquals("Du schlägst den Springer auf d4 zurück und stellst damit das Material wieder her.", da("gut.zurueckschlagen", mit))
+        assertEquals("Du schlägst den Springer auf d4 zurück.", da("gut.zurueckschlagen", mit))
         fehlt("gut.schlag", mit)
         fehlt("gut.zurueckschlagen", gut(fen, "d1d4"))
     }
@@ -100,6 +100,7 @@ class AussagenTest {
             Fall("idee.fesselung", "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", "f1b5", "f1c4"),
             Fall("idee.schlag", "4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1", "d1d5", "d1d4"),
             Fall("idee.zurueckschlagen", "4k3/8/8/8/3n4/8/8/3QK3 w - - 0 1", "d1d4", "d1d3", Square.D4 to PieceType.KNIGHT),
+            Fall("idee.zurueckschlagen_ausgleich", "1n2k3/8/8/8/3n4/2B5/8/4K3 w - - 0 1", "c3d4", "c3b4", Square.D4 to PieceType.BISHOP),
             Fall("idee.rettet", "3rk3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1g4", "d1d2"),
             Fall("idee.rochade", "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", "e1f1"),
             Fall("idee.entwicklung", START, "g1f3", "e2e4"),

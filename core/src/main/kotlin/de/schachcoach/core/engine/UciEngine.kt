@@ -106,6 +106,10 @@ class UciEngine(private val starter: ProzessStarter, private val zeiten: UciZeit
 
     private val mutex = Mutex()
     @Volatile private var verbindung: Verbindung? = null
+    /** Schützt [verbindung], [imStart] und [generation] gegen ein gleichzeitiges [beenden]. */
+    private val sperre = Any()
+    private var imStart: Verbindung? = null
+    private var generation = 0
     @Volatile private var aktuelleSuche: Suche? = null
 
     override suspend fun analysiere(fen: String, optionen: Suchoptionen, fortschritt: (Suchergebnis) -> Unit): Suchergebnis =
@@ -175,10 +179,17 @@ class UciEngine(private val starter: ProzessStarter, private val zeiten: UciZeit
 
     /** Beendet den Prozess. Eine laufende Suche endet mit [EngineFehler]; spätere Aufrufe starten neu. */
     override fun beenden() {
-        val v = verbindung ?: return
-        verbindung = null
-        try { v.sende("quit") } catch (_: EngineFehler) {}
-        v.prozess.zerstoere()
+        val offene = synchronized(sperre) {
+            generation++
+            listOfNotNull(verbindung, imStart).also {
+                verbindung = null
+                imStart = null
+            }
+        }
+        for (v in offene) {
+            try { v.sende("quit") } catch (_: EngineFehler) {}
+            v.prozess.zerstoere()
+        }
     }
 
     private fun verwerfen(v: Verbindung) {
@@ -190,6 +201,7 @@ class UciEngine(private val starter: ProzessStarter, private val zeiten: UciZeit
     /** Liefert eine laufende, initialisierte Verbindung und startet bei Bedarf neu. */
     private suspend fun bereit(): Verbindung {
         verbindung?.let { if (!it.tot && it.prozess.lebt) return it else verwerfen(it) }
+        val stand = synchronized(sperre) { generation }
         val prozess = try {
             starter.starte()
         } catch (e: IOException) {
@@ -198,13 +210,22 @@ class UciEngine(private val starter: ProzessStarter, private val zeiten: UciZeit
         val v = Verbindung(prozess)
         v.lies()
         try {
+            synchronized(sperre) {
+                if (stand != generation) throw EngineFehler("Engine wurde während des Starts beendet")
+                imStart = v
+            }
             fuehreAus(v, "uci", { it.trim() == "uciok" }, zeiten.start, null) {}
             warteBereit(v)
+            synchronized(sperre) {
+                if (stand != generation) throw EngineFehler("Engine wurde während des Starts beendet")
+                verbindung = v
+                imStart = null
+            }
         } catch (t: Throwable) {
+            synchronized(sperre) { if (imStart === v) imStart = null }
             verwerfen(v)
             throw t
         }
-        verbindung = v
         return v
     }
 

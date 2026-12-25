@@ -24,24 +24,38 @@ object ZugMerkmale {
         val zugNr = vorher.moveCounter
         val sicher = Merkmale.tauschwert(nach, z.to) == 0
 
-        z.promotion.pieceType?.let {
+        // Bei Schachgeboten kann die Gegenseite gerade nicht alles schlagen: keine Aussagen zur Sicherheit.
+        val gibtSchach = nach.isKingAttacked
+        val fremd = Merkmale.fremdesSchach(nach, z.to, seite)
+
+        if (!fremd) z.promotion.pieceType?.let {
             if (sicher) liste += aussage("$praefix.umwandlung", "figur" to Argument.Figur(it))
         }
         val opfer = Merkmale.geschlagen(vorher, z)
-        if (opfer != null) {
-            val netto = wert(opfer) - Merkmale.tauschwert(nach, z.to)
+        if (opfer != null && !fremd) {
+            val verloren = Merkmale.tauschwert(nach, z.to)
+            val netto = wert(opfer) - verloren
             val zurueck = vorigerSchlag?.takeIf { it.first == z.to }?.let { wert(it.second) } ?: 0
-            val arg = "figur" to Argument.Figur(opfer, z.to)
-            // Ein Wiedernehmen ist keine eigene taktische Leistung.
-            if (zurueck == 0) { if (netto >= 1) liste += aussage("$praefix.schlag", arg) }
-            else if (netto >= zurueck) liste += aussage("$praefix.zurueckschlagen", arg)
+            // Beim Schlag en passant steht das Opfer neben dem Zielfeld.
+            val enPassant = vorher.figur(z.to) == null
+            val opferFeld = if (enPassant) Square.values()[z.from.ordinal / 8 * 8 + z.to.ordinal % 8] else z.to
+            val arg = "figur" to Argument.Figur(opfer, opferFeld)
+            if (zurueck == 0) {
+                if (netto >= 1) liste += aussage("$praefix.schlag", arg)
+            } else if (netto > zurueck) {
+                liste += aussage("$praefix.schlag", arg)
+            } else if (netto == zurueck) {
+                // „Material wieder her“ nur bei wirklich ausgeglichener Bilanz ohne offene Drohung.
+                val ausgleich = nach.bilanz(seite) - verloren == 0 && Merkmale.haengende(nach, seite)?.isEmpty() == true
+                liste += aussage(if (ausgleich) "$praefix.zurueckschlagen_ausgleich" else "$praefix.zurueckschlagen", arg)
+            }
         }
         val ziele = Merkmale.gabelZiele(nach, z.to)
         if (ziele.isNotEmpty()) {
             liste += aussage("$praefix.gabel", "figur" to hier,
                 "ziele" to Argument.Figuren(ziele.map { Argument.Figur(it.second, it.first) }))
         }
-        if (sicher) {
+        if (sicher && !fremd) {
             val alt = Merkmale.fesselungen(vorher, z.from).map { it.gefesselt }
             Merkmale.fesselungen(nach, z.to).firstOrNull { it.gefesselt !in alt }?.let {
                 liste += aussage("$praefix.fesselung", "figur" to hier,
@@ -49,17 +63,23 @@ object ZugMerkmale {
                     "hinter" to Argument.Figur(nach.getPiece(it.dahinter).pieceType, it.dahinter))
             }
         }
-        if (Merkmale.istRochade(vorher, z)) liste += aussage("$praefix.rochade")
+        val rochade = Merkmale.istRochade(vorher, z)
+        if (rochade) liste += aussage("$praefix.rochade")
 
         // Gerettet: vorher hing etwas, jetzt hängt nichts mehr.
-        if (opfer == null) {
+        if (opfer == null && !gibtSchach && z.promotion.pieceType == null) {
             val bedroht = Merkmale.haengende(vorher, seite)?.firstOrNull()
             if (bedroht != null && Merkmale.haengende(nach, seite)?.isEmpty() == true) {
-                val feld = if (bedroht.feld == z.from) z.to else bedroht.feld
+                var feld = if (bedroht.feld == z.from) z.to else bedroht.feld
+                if (rochade) {
+                    val reihe = z.from.ordinal / 8 * 8
+                    val kurz = z.to.ordinal % 8 == 6
+                    if (bedroht.feld.ordinal == reihe + if (kurz) 7 else 0) feld = Square.values()[reihe + if (kurz) 5 else 3]
+                }
                 liste += aussage("$praefix.rettet", "figur" to Argument.Figur(bedroht.art, feld))
             }
         }
-        if (zugNr <= 15 && sicher) {
+        if (zugNr <= 15 && sicher && !fremd) {
             if (Merkmale.istLeichtfigurAufStart(art, z.from, seite) && liste.none { it.schluessel == "$praefix.rettet" }) {
                 liste += aussage("$praefix.entwicklung", "figur" to Argument.Figur(art, z.to))
             }
@@ -105,7 +125,8 @@ object ZugMerkmale {
             ?.let { liste += aussage("fesselung.eigene", "figur" to Argument.Figur(nach.getPiece(it).pieceType, it)) }
 
         Merkmale.materialfolge(nach, antwortPv, seite, vorher.bilanz(seite))?.let { (diff, folge) ->
-            if (diff <= -1) liste += aussage("material.verlust", "folge" to Argument.Zugfolge(folge), "n" to zahl(-diff))
+            // Mit Umwandlungen wäre die Zahl kein geschlagenes Material mehr.
+            if (diff <= -1 && z.promotion.pieceType == null && folge.none { '=' in it }) liste += aussage("material.verlust", "folge" to Argument.Zugfolge(folge), "n" to zahl(-diff))
         }
 
         val gegnerHatDame = vorher.figurenVon(seite.flip()).any { it.second == PieceType.QUEEN }
@@ -122,7 +143,8 @@ object ZugMerkmale {
         ) liste += aussage("koenig.schild")
 
         if (art == PieceType.QUEEN && vorher.moveCounter <= 8 && z.from.ordinal / 8 == grund && z.from.ordinal % 8 == 3 &&
-            Merkmale.entwickelteLeichtfiguren(vorher, seite) < 2 && opfer == null
+            Merkmale.entwickelteLeichtfiguren(vorher, seite) < 2 && opfer == null &&
+            vorher.figurenVon(seite).count { (feld, f) -> Merkmale.istLeichtfigurAufStart(f, feld, seite) } >= 2
         ) liste += aussage("entwicklung.dame_frueh")
         return liste
     }

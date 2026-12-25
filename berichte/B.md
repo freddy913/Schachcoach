@@ -53,12 +53,18 @@ object ZugBewerter {
 data class ZugBewertung(fenVor, zugUci, san /*englisch*/, seite, zugNummer, einstufung, verlust, gewinnVorher, gewinnNachher,
   genauigkeit, wertungVorher, wertungNachher?, aussagen, alternative: Alternative?, mattVerpasst: Int?, einzigerZug)
 data class Alternative(zugUci /*Pfeil*/, san, warum: List<Aussage>)
+// ZugBewertung zusätzlich: taktischerGewinn: Boolean = false, entwickeltOderZentrum: Boolean = false
+object Nachpruefung {   // wie ZugBewerter.bewerte, sichert „verpasstes/langsameres Matt“ mit langer Suche ab
+  suspend fun bewerte(engine, fenVor, zugUci, vor, nach, vorigerSchlag? = null, optionen = Suchoptionen()): ZugBewertung
+}
+// Merkmale zusätzlich: fremdesSchach(board, von, seite)
 ```
 `nach` darf nur null sein, wenn der Zug die Partie beendet.
 
 ### `de.schachcoach.core.auswertung`
 ```kotlin
-class Hinweisgeber(engine) { suspend fun hinweis(fen, optionen = Suchoptionen(multiPv=1)): Hinweis?; fun ausAnalyse(suche): Hinweis? }
+class Hinweisgeber(engine) { suspend fun hinweis(fen, optionen = Suchoptionen(multiPv=1), vorigerSchlag? = null): Hinweis?
+                              fun ausAnalyse(suche, vorigerSchlag? = null): Hinweis? }
 data class Hinweis(zugUci, san, begruendung: List<Aussage>)
 data class PartieZug(fen /*vor dem Zug*/, zugUci)
 enum class Nutzerfarbe { WEISS, SCHWARZ, BEIDE }
@@ -77,6 +83,11 @@ data class Schwerpunkt(art, anzahl, problem: Aussage, uebung: Aussage)
 ## Textschlüssel
 Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein_dat; Großbuchstabe = Satzanfang), `{n|Einzahl|Mehrzahl}`.
 
+97 Schlüssel.
+
+Gegenüber der ersten Fassung **neu**: `gut.zurueckschlagen_ausgleich`, `idee.zurueckschlagen_ausgleich`.
+**Geändert**: `gut.zurueckschlagen`, `idee.zurueckschlagen`, `matt.verpasst`, `matt.laenger` (Argumente jetzt `d`, `zug` statt `n`, `zug`), `staerke.beste_zuege`, `staerke.keine`, `schwerpunkt.haengende_figuren`.
+
 | Schlüssel | Deutscher Text |
 |---|---|
 | `einstufung.bester` | Bester Zug |
@@ -87,16 +98,17 @@ Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein
 | `genauigkeit.eigene_berechnung` | Die Genauigkeit ist eine eigene Berechnung dieser App und nicht mit anderen Plattformen vergleichbar. |
 | `matt.gegeben` | Schachmatt! Mit diesem Zug hast du die Partie entschieden. |
 | `matt.eingeleitet` | Du hast jetzt ein erzwungenes Matt in {n\|Zug\|Zügen}. |
-| `matt.verpasst` | Du hattest ein erzwungenes Matt in {n\|Zug\|Zügen}: {zug} hätte es eingeleitet. |
+| `matt.verpasst` | {zug} hätte ein erzwungenes Matt in {n\|Zug\|Zügen} eingeleitet. |
 | `matt.trotzdem_gewonnen` | Deine Stellung ist trotzdem weiterhin klar besser. |
-| `matt.laenger` | Es gab ein schnelleres Matt in {n\|Zug\|Zügen}: {zug}. |
+| `matt.laenger` | Mit {zug} wäre das Matt {d\|Zug\|Züge} früher gekommen. |
 | `matt.zugelassen` | Jetzt kann dein Gegner dich in {n\|Zug\|Zügen} erzwungen mattsetzen. |
 | `matt.unvermeidbar` | Das Matt gegen dich ließ sich hier schon nicht mehr verhindern. |
 | `patt.gegeben` | Patt: Dein Gegner hat keinen legalen Zug und steht nicht im Schach. Die Partie ist damit remis. |
 | `gut.gabel` | Gabel: {figur:Dein_nom} greift gleichzeitig {ziele:akk} an. |
 | `gut.fesselung` | Fesselung: {figur:Dein_nom} fesselt {ziel:akk}, denn dahinter steht {hinter:nom}. |
 | `gut.schlag` | Du schlägst {figur:akk} und bekommst auf diesem Feld mehr, als du hergibst. |
-| `gut.zurueckschlagen` | Du schlägst {figur:akk} zurück und stellst damit das Material wieder her. |
+| `gut.zurueckschlagen` | Du schlägst {figur:akk} zurück. |
+| `gut.zurueckschlagen_ausgleich` | Du schlägst {figur:akk} zurück und stellst damit das Material wieder her. |
 | `gut.rettet` | Du bringst {figur:dein_akk} in Sicherheit. |
 | `gut.rochade` | Mit der Rochade verlässt dein König die Mitte und dein Turm kommt ins Spiel. |
 | `gut.entwicklung` | Du entwickelst {figur:dein_akk}. |
@@ -107,7 +119,8 @@ Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein
 | `idee.gabel` | Danach greift {figur:dein_nom} gleichzeitig {ziele:akk} an. |
 | `idee.fesselung` | Danach fesselt {figur:dein_nom} {ziel:akk}, denn dahinter steht {hinter:nom}. |
 | `idee.schlag` | Der Zug schlägt {figur:akk}, und auf diesem Feld bekommst du mehr, als du hergibst. |
-| `idee.zurueckschlagen` | Der Zug schlägt {figur:akk} zurück und stellt das Material wieder her. |
+| `idee.zurueckschlagen` | Der Zug schlägt {figur:akk} zurück. |
+| `idee.zurueckschlagen_ausgleich` | Der Zug schlägt {figur:akk} zurück und stellt damit das Material wieder her. |
 | `idee.rettet` | Der Zug sichert {figur:dein_akk}. |
 | `idee.rochade` | Die Rochade bringt deinen König aus der Mitte und deinen Turm ins Spiel. |
 | `idee.entwicklung` | Der Zug entwickelt {figur:dein_akk}. |
@@ -137,13 +150,13 @@ Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein
 | `staerke.rochade` | Du hast früh rochiert (Zug {zugnr}) und deinen König aus der Mitte gebracht. |
 | `staerke.serie` | Von Zug {von} bis Zug {bis} hast du {n\|Zug\|Züge} in Folge ohne Ungenauigkeit gespielt. |
 | `staerke.keine_patzer` | Du hast die ganze Partie ohne Patzer gespielt. |
-| `staerke.beste_zuege` | Bei {n} von {gesamt} Zügen hast du den besten Zug gefunden. |
+| `staerke.beste_zuege` | Bei {n} von {gesamt} Zügen in noch offener Stellung hast du den besten Zug gefunden. |
 | `staerke.eroeffnung` | Deine ersten {n\|Zug\|Züge} waren solide, ohne eine einzige Ungenauigkeit. |
 | `staerke.einzelner_zug` | In Zug {zugnr} hast du mit {zug} den besten Zug gefunden. |
-| `staerke.keine` | In dieser Partie lässt sich keine Stärke sicher belegen. Die Punkte unten zeigen, wo du ansetzen kannst. |
+| `staerke.keine` | In dieser Partie lässt sich keine Stärke sicher belegen. |
 | `schwerpunkt.matt_verpasst` | Matts erkennen: {n\|verpasstes Matt\|verpasste Matts} in dieser Partie. |
 | `schwerpunkt.matt_zugelassen` | Königsgefahr sehen: {n\|Zug hat\|Züge haben} ein erzwungenes Matt gegen dich zugelassen. |
-| `schwerpunkt.haengende_figuren` | Figuren decken: Nach {n\|Zug\|Zügen} stand eine Figur unzureichend gedeckt. |
+| `schwerpunkt.haengende_figuren` | Figuren decken: Bei {n\|Zug\|Zügen} blieb danach eine Figur unzureichend gedeckt. |
 | `schwerpunkt.gabeln` | Gabeln vorhersehen: {n\|Zug hat\|Züge haben} deinem Gegner eine Gabel erlaubt. |
 | `schwerpunkt.chancen` | Taktische Chancen nutzen: {n\|Gelegenheit blieb\|Gelegenheiten blieben} ungenutzt. |
 | `schwerpunkt.material` | Material zusammenhalten: {n\|Zug hat\|Züge haben} Material gekostet. |
@@ -175,13 +188,26 @@ Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein
 | `zusammenfassung.schwerpunkte` | Daran kannst du arbeiten: |
 | `zusammenfassung.fortschritt` | Fortschritt: |
 
+## Pflichten für den App-Arbeiter
+- Live-Feedback über `Nachpruefung.bewerte` mit den normalen `Suchoptionen`, nicht über `ZugBewerter.bewerte` direkt.
+- `vorigerSchlag` (`ZugBewerter.schlag(fenDavor, uciDavor)`) an Bewertung und Hinweis mitgeben.
+- `varianten.isEmpty() && abgebrochen` heißt „abgebrochen“: nicht „Kein erzwungenes Matt“ zeigen; `Hinweisgeber` == null nicht als „Partie zu Ende“ deuten.
+- Geänderte und neue Textschlüssel oben als Ressourcen übernehmen.
+- Eine `alternative` kann es jetzt auch bei „Bester Zug“ geben (Pfeil zum Matt).
+
 ## Entscheidungen
 - Der erste Engine-Zug (und ein Mattzug) hat Verlust 0, weil sonst das Rauschen zweier getrennter Suchen den besten Zug abwerten könnte.
 - Alle anderen Züge werden als Gewinn% vor minus nach dem Zug aus zwei Suchen berechnet, wie in Teil A §4.
 - Lob (`gut.*`) gibt es nur bei „bester/guter Zug“, Schwächen nur ab „Ungenauigkeit“; Matt- und Patt-Aussagen immer.
 - Der statische Tausch spielt nur legale Züge durch, damit gefesselte Verteidiger nicht mitzählen.
 - Material in der Antwortfolge wird nur bis zur letzten ruhigen Stellung innerhalb von 8 Halbzügen gezählt.
-- Ein Wiedernehmen auf demselben Feld zählt nicht als taktischer Gewinn.
+- Ein Wiedernehmen auf demselben Feld zählt nicht als taktischer Gewinn; bringt es mehr als zuvor verloren ging, heißt es `schlag`.
+- Gibt ein Zug Schach, gibt es kein `rettet` und kein `alternative.sicher`; bei Schach durch eine andere Figur auch keine Schlag-, Gabel-, Fesselungs-, Entwicklungs-, Zentrums- oder Umwandlungsaussage.
+- `staerke.taktik` verlangt: bester Zug, mindestens 10 Punkte Vorsprung vor Variante 2, kein Wiedernehmen, Materialgewinn ab 2 in der Engine-Folge.
+- Serie, beste Züge, Eröffnung und Einzelzug zählen nur offene Stellungen (10 bis 95 % Gewinnchance).
+- Nachprüfung sucht max(4 × eingestellte Zeit, 3000 ms); „schnelleres Matt“ erst ab 2 Zügen Unterschied.
+- Ein Hinweis ohne bekannten Vorgängerzug behauptet bei Materialrückstand keinen Schlaggewinn.
+- Verpasstes Matt beim besten Zug ändert die Einstufung nicht (Teil A §4), liefert aber immer den Pfeil.
 - Gegnerzüge in der Auswertung bekommen keine Du-Begründungen (`gegner.zug`, `wendepunkt.gegner`), weil diese sonst die falsche Person anreden.
 - Wendepunkte sind bis zu drei Züge mit Verlust ab 10, beide Seiten, in Partiereihenfolge.
 - Jeder Fehler zählt nur für einen Schwerpunkt, sortiert nach Summe der Verluste.
@@ -202,27 +228,26 @@ Platzhalter: `{x}`, `{x:form}` (nom, akk, dat, dein_nom, dein_akk, dein_dat, ein
 - `fortschritt` von `analysiere` läuft auf einem IO-Thread.
 - Die Engine bekommt nur die FEN, also keine Stellungswiederholung aus der Partiegeschichte.
 - Stärken sind einfach gehalten („Figurenkoordination“ wird nicht behauptet); `staerke.taktik` kann auch das Schlagen einer einfach stehengelassenen Figur sein.
+- Viele Züge bekommen keine Begründung (Befund 18, bewusst so: lieber eine Aussage weniger).
+- Matt-Aussagen bleiben Engine-Angaben: In der Gegenprüfung fand eine 3-s-Suche bei 1 von 6 `matt.verpasst` doch noch ein Matt (lange Damenendspiel-Mattfolge); die Distanzen in `matt.laenger` sind nicht unabhängig geprüft.
 - Nicht getestet: Android/ARM, Laufzeit auf dem Handy, tatsächliche Spielschwäche bei Skill Level/Elo (nur die gesendeten Optionen), `stopp()` während der Mattverlängerung.
 - Die Tests mit echter Engine hängen von Suchzeiten ab und könnten auf sehr langsamen Maschinen wackeln.
 
-## Testausgabe (tatsächlich ausgeführt)
-`OUTDIR=/tmp/bauB tools/offline-test.sh core 'engine|feedback|auswertung'` mit Stockfish 19, letzter Lauf:
+## Testausgabe (tatsächlich ausgeführt, Stand nach Korrekturrunde)
+`OUTDIR=/tmp/bauB tools/offline-test.sh core 'engine|feedback|auswertung'`:
 ```
 JUnit version 4.13.2
-Time: 111.68
-OK (82 tests)
+Time: 93.232
+OK (110 tests)
 ```
-Testmethoden je Datei:
-```
- 10  auswertung/LogikTest.kt
-  5  auswertung/PartieTest.kt
-  9  engine/MattPfadTest.kt
- 15  engine/UciEngineTest.kt
-  4  engine/UciParserTest.kt
- 22  feedback/AussagenTest.kt
-  4  feedback/FormelTest.kt
-  4  feedback/MerkmaleTest.kt
-  9  feedback/ZugBewerterTest.kt
-```
-Davor nach der MultiPV-Korrektur drei Läufe mit je `OK (80 tests)`; danach kamen zwei Tests hinzu. Der erste Lauf vor der Korrektur hatte 2 Fehlschläge (79 Tests, „expected:<3> but was:<2>“).
-Vollständiges Log mit Beispielauswertungen: `/tmp/bauB_lauf4.log`.
+Vor der Korrektur schlugen 15 von 16 Tests in `KorrekturTest` (der 16. ist eine Positiv-Gegenprobe), 4 von 4 in `KorrekturLogikTest` und 2 von 2 in `KorrekturEngineTest` gegen den alten Stand fehl.
+Neue Testdateien: `KorrekturTest`, `KorrekturLogikTest`, `KorrekturEngineTest`, `NachpruefungTest`.
+Nur wegen neuer Regeln angepasste Testdaten: `LogikTest` (Hilfszug mit `taktischerGewinn = true`), `AussagenTest` (kürzerer Rückschlag-Text, zusätzlicher Fall `idee.zurueckschlagen_ausgleich`), `ZugBewerterTest` (neuer Text `matt.verpasst`).
+`python3 -I tools/icu_pruefung.py`: `ICU 74: 13 Muster, 0 Fehler`.
+
+## Maschinelle Gegenprüfung (`/tmp/bauB/gegen`: `Gegen.kt`, `pruefe.py`, `pruefe.log`)
+26 erzeugte Partien (Stockfish Skill 1/6 plus Zufallszüge, auch ab Endspiel- und Mittelspielstellungen), 1887 Halbzüge, 90 ms je Stellung; jede Aussage mit python-chess gegen das Brett geprüft.
+3857 Aussagen aus 81 Arten: **0 am Brett falsch**. Von den Matt-Behauptungen bestätigte eine kurze Nachsuche 8 nicht; 8 s Suche bestätigt die 7 `matt.eingeleitet`, der achte Fall ist das oben genannte `matt.verpasst`.
+In den Partien kamen nicht vor und sind nur durch Unit-Tests gedeckt: siehe Liste.
+`patt.gegeben`, `schwerpunkt.keine`, `gegner.zug`.
+Grenze der Prüfung: `staerke.*`, `schwerpunkt.*` und `fortschritt.*` wurden auf ihre Bedingungen nachgerechnet, nicht auf ihren Lehrwert.

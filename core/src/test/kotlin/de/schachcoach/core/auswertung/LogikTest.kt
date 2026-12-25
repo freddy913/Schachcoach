@@ -17,6 +17,7 @@ private fun zug(
         "", "e2e4", "Nf3", seite, nr, e, verlust, 60.0, 60.0 - verlust, Bewertung.genauigkeit(verlust),
         Wertung.Cp(0), Wertung.Cp(0), keys.map { Aussage(it) },
         if (verlust > 0) Alternative("d2d4", "d4", idee.map { Aussage(it) }) else null, matt, einzig,
+        taktischerGewinn = true,
     )
 }
 

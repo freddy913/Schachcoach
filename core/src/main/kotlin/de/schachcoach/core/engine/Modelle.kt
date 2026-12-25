@@ -45,7 +45,11 @@ sealed interface Spielstaerke {
 class EngineFehler(meldung: String, ursache: Throwable? = null) : Exception(meldung, ursache)
 
 interface Engine {
-    /** Analysiert [fen]. Coroutine-Abbruch stoppt die Suche; [stopp] liefert das Zwischenergebnis. */
+    /**
+     * Analysiert [fen]. Coroutine-Abbruch stoppt die Suche; [stopp] liefert das Zwischenergebnis.
+     * Kommt [stopp] sofort, kann `varianten` leer sein: `varianten.isEmpty() && abgebrochen`
+     * heißt „abgebrochen“, nicht „Partie zu Ende“.
+     */
     suspend fun analysiere(fen: String, optionen: Suchoptionen = Suchoptionen(), fortschritt: (Suchergebnis) -> Unit = {}): Suchergebnis
 
     /** Zug der Engine als Gegner; null, wenn die Partie zu Ende ist. */

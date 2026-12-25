@@ -41,7 +41,7 @@ class ZugBewerterTest {
         assertTrue(b.hat("matt.trotzdem_gewonnen"))
         assertTrue(b.warum("idee.matt_gegeben"))
         assertEquals("d1d8", b.alternative!!.zugUci)
-        assertEquals("Du hattest ein erzwungenes Matt in 1 Zug: Td8# hätte es eingeleitet.",
+        assertEquals("Td8# hätte ein erzwungenes Matt in 1 Zug eingeleitet.",
             DeutscheTexte.text(b.aussagen.first()))
         b.allesUebersetzbar()
         val ohne = bewerte(turm, "d1d7", Wertung.Cp(500), "d1d8", Wertung.Cp(-500))
@@ -52,7 +52,7 @@ class ZugBewerterTest {
     }
 
     @Test fun laengeresMatt() {
-        val b = bewerte(turm, "d1d7", Wertung.Matt(1), "d1d8", Wertung.Matt(-3))
+        val b = bewerte(turm, "d1d7", Wertung.Matt(1), "d1d8", Wertung.Matt(-3)) // drei Züge später
         assertTrue(b.hat("matt.eingeleitet"))
         assertTrue(b.hat("matt.laenger"))
         assertNull(b.mattVerpasst)

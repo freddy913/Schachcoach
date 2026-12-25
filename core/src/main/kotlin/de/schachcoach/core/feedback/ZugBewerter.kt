@@ -32,6 +32,10 @@ data class ZugBewertung(
     /** Distanz des verpassten erzwungenen Matts. */
     val mattVerpasst: Int?,
     val einzigerZug: Boolean,
+    /** Bester Zug mit klarem Vorsprung, kein Wiedernehmen, mit Materialgewinn in der Engine-Folge. */
+    val taktischerGewinn: Boolean = false,
+    /** Der Zug entwickelt eine Leichtfigur, rochiert oder besetzt d4, e4, d5 oder e5. */
+    val entwickeltOderZentrum: Boolean = false,
 )
 
 object ZugBewerter {
@@ -71,7 +75,15 @@ object ZugBewerter {
 
         val mattVor = (erste.wertung as? Wertung.Matt)?.in_
         val mattNach = (wNach as? Wertung.Matt)?.in_
-        val verpasst = mattVor?.takeIf { it > 0 && !istBester && !(mattNach != null && mattNach > 0) }
+        // Führt die Voranalyse den gespielten Zug selbst als Matt, ist es nicht verpasst.
+        val eigenesMatt = vor.varianten.firstOrNull { it.zuegeUci.first() == z.uci() }
+            ?.let { (it.wertung as? Wertung.Matt)?.in_ }?.takeIf { it > 0 }
+        val verpasst = mattVor?.takeIf {
+            it > 0 && !istBester && eigenesMatt == null && !(mattNach != null && mattNach > 0)
+        }
+        // Um wie viele Züge das Matt später kommt als beim besten Zug.
+        val spaeter = if (istBester || mattVor == null || mattVor <= 0) null
+        else eigenesMatt?.let { it - mattVor } ?: mattNach?.takeIf { it > 0 }?.let { it - (mattVor - 1) }
 
         val aussagen = mutableListOf<Aussage>()
         val besterZug = b.zugVonUci(besterUci)
@@ -82,11 +94,10 @@ object ZugBewerter {
         }
         if (mattNach != null && mattNach > 0) {
             aussagen += aussage("matt.eingeleitet", "n" to zahl(mattNach))
-            // Vor dem Zug Matt in N: danach bleiben bei bestem Spiel N-1.
-            if (!istBester && mattVor != null && mattVor > 0 && mattNach > mattVor - 1 && besterSan != null) {
-                aussagen += aussage("matt.laenger", "n" to zahl(mattVor), "zug" to zug(besterSan))
-            }
         }
+        // Ein Zug Unterschied ist Suchrauschen.
+        val laenger = spaeter != null && spaeter >= 2 && besterSan != null
+        if (laenger) aussagen += aussage("matt.laenger", "d" to zahl(spaeter!!), "zug" to zug(besterSan!!))
         if (mattNach != null && mattNach < 0) {
             aussagen += if (mattVor != null && mattVor < 0) aussage("matt.unvermeidbar")
             else aussage("matt.zugelassen", "n" to zahl(abs(mattNach)))
@@ -99,21 +110,39 @@ object ZugBewerter {
             aussagen += ZugMerkmale.schwaechen(b, z, antwort?.zuegeUci.orEmpty())
         }
 
-        val alternative = if (einstufung == Einstufung.BESTER || besterZug == null || besterSan == null) null else {
+        val mattHinweis = verpasst != null || laenger
+        val alternative = if (besterZug == null || besterSan == null || besterUci == z.uci() ||
+            (einstufung == Einstufung.BESTER && !mattHinweis)
+        ) null else {
             val warum = mutableListOf<Aussage>()
-            warum += if (einstufung >= Einstufung.UNGENAUIGKEIT) {
-                aussage("alternative.besser", "zug" to zug(besterSan),
-                    "prozent" to zahl(gVor.roundToInt()), "gespielt" to zahl(gNach.roundToInt()))
-            } else aussage("alternative.etwas_besser", "zug" to zug(besterSan))
-            if (mattVor != null && mattVor > 0 && !b.nach(besterZug).istMatt()) {
-                warum += aussage("idee.matt", "n" to zahl(mattVor))
+            val setztMatt = b.nach(besterZug).istMatt()
+            if (mattHinweis) {
+                warum += if (setztMatt) aussage("idee.matt_gegeben") else aussage("idee.matt", "n" to zahl(mattVor!!))
+            } else {
+                warum += if (einstufung >= Einstufung.UNGENAUIGKEIT) {
+                    aussage("alternative.besser", "zug" to zug(besterSan),
+                        "prozent" to zahl(gVor.roundToInt()), "gespielt" to zahl(gNach.roundToInt()))
+                } else aussage("alternative.etwas_besser", "zug" to zug(besterSan))
+                if (mattVor != null && mattVor > 0 && !setztMatt) warum += aussage("idee.matt", "n" to zahl(mattVor))
+                warum += ZugMerkmale.vorzuege(b, besterZug, "idee", vorigerSchlag)
+                if (!setztMatt && !b.nach(besterZug).isKingAttacked &&
+                    aussagen.any { it.schluessel.startsWith("figur.") } &&
+                    Merkmale.haengende(b.nach(besterZug), b.sideToMove)?.isEmpty() == true
+                ) warum += aussage("alternative.sicher", "zug" to zug(besterSan))
             }
-            warum += ZugMerkmale.vorzuege(b, besterZug, "idee", vorigerSchlag)
-            if (aussagen.any { it.schluessel.startsWith("figur.") } &&
-                Merkmale.haengende(b.nach(besterZug), b.sideToMove)?.isEmpty() == true
-            ) warum += aussage("alternative.sicher", "zug" to zug(besterSan))
             Alternative(besterUci, besterSan, warum)
         }
+
+        val zweite = vor.varianten.getOrNull(1)
+        val wiedernehmen = vorigerSchlag?.first == z.to && Merkmale.geschlagen(b, z) != null
+        val taktischerGewinn = z.uci() == besterUci && !wiedernehmen && zweite != null &&
+            gVor - Bewertung.gewinnProzent(zweite.wertung) >= 10 &&
+            (Merkmale.materialfolge(danach, antwort?.zuegeUci.orEmpty(), b.sideToMove, b.bilanz(b.sideToMove))
+                ?.first ?: 0) >= 2
+
+        val art = b.getPiece(z.from).pieceType
+        val entwickeltOderZentrum = Merkmale.istLeichtfigurAufStart(art, z.from, b.sideToMove) ||
+            Merkmale.istRochade(b, z) || Merkmale.istZentrum(z.to)
 
         return ZugBewertung(
             fenVor = fenVor, zugUci = z.uci(), san = san(b.fen, z), seite = b.sideToMove, zugNummer = b.moveCounter,
@@ -121,6 +150,8 @@ object ZugBewerter {
             genauigkeit = Bewertung.genauigkeit(verlust), wertungVorher = erste.wertung, wertungNachher = wNach,
             aussagen = aussagen, alternative = alternative, mattVerpasst = verpasst,
             einzigerZug = b.legalMoves().size == 1,
+            taktischerGewinn = taktischerGewinn,
+            entwickeltOderZentrum = entwickeltOderZentrum,
         )
     }
 

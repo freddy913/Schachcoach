@@ -245,12 +245,35 @@ def flachstil(rng, g, schwarz):
     return aus
 
 
+VERFORMEN = False  # zweite Datenstufe: Proportionen der Figuren stärker verändern
+
+
+def verformen(rng, g):
+    """Breite höhenabhängig (Kopf/Fuß), Höhe nichtlinear und leichte Wellen: neue Silhouetten."""
+    q = g.shape[0]
+    t = np.linspace(-1, 1, q, dtype=np.float32)
+    x, y = np.meshgrid(t, t)
+    breite = 1 + rng.uniform(-0.28, 0.22) * y + rng.uniform(-0.18, 0.18) * np.cos(np.pi * y) - rng.uniform(0, 0.2)
+    qx = x / np.maximum(breite, 0.55)
+    qy = y + rng.uniform(-0.16, 0.16) * (1 - y * y)
+    qx += rng.uniform(-0.04, 0.04) * np.sin(y * rng.uniform(2, 6) + rng.uniform(0, 6))
+    qy += rng.uniform(-0.04, 0.04) * np.sin(x * rng.uniform(2, 6) + rng.uniform(0, 6))
+    return cv2.remap(g, ((qx + 1) * (q - 1) / 2).astype(np.float32), ((qy + 1) * (q - 1) / 2).astype(np.float32),
+                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+
+
 def figur_zeichnen(rng, bild, satz, klasse, cy, cx, s, masse, augment=True):
     """Figur der Kantenlänge masse (relativ zur Feldgröße s) mittig auf (cx, cy) zeichnen."""
     ziel = max(8, int(round(s * masse)))
     g = glyphe(satz, klasse, ziel)
     schwarz = klasse > 6
     q = g.shape[0]
+    if augment and VERFORMEN:
+        if rng.random() < 0.7:
+            g = verformen(rng, g)
+        if rng.random() < 0.3:
+            masse *= rng.uniform(0.78, 0.95)
+            ziel = max(8, int(round(s * masse)))
     if augment:
         u = rng.random()
         if u < 0.28:
@@ -422,9 +445,15 @@ def bauen(name, n, seed, prozesse=2):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "bauen"
     cache_bauen()
-    if cmd == "bauen":
+    if cmd == "bauen2":
+        VERFORMEN = True
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000)
+        print("fertig")
+    elif cmd == "bauen":
         bauen("val", int(os.environ.get("N_VAL", 16000)), 900_000)
-        bauen("train", int(os.environ.get("N_TRAIN", 400_000)), 1)
+        bauen("train", int(os.environ.get("N_TRAIN", 420_000)), 1)
+        VERFORMEN = True  # wird per fork an die Arbeitsprozesse vererbt
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000)
         print("fertig")
     elif cmd == "kontakt":
         x, y = block((int(sys.argv[2]) if len(sys.argv) > 2 else 5, 160))

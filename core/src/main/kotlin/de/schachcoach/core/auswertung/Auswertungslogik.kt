@@ -60,13 +60,16 @@ object Auswertungslogik {
 
     private fun sauber(b: ZugBewertung) = b.einstufung <= Einstufung.GUT && b.mattVerpasst == null
 
+    /** In entschiedener Stellung ist Lob nichts wert. */
+    private fun offen(b: ZugBewertung) = b.gewinnVorher in 10.0..95.0
+
     /** Höchstens drei belegte Stärken, die aussagekräftigsten zuerst. */
     private fun staerken(eigene: List<ZugBewertung>): List<Aussage> {
         val liste = mutableListOf<Aussage>()
         fun mit(k: String, b: ZugBewertung) = aussage(k, "zugnr" to zahl(b.zugNummer), "zug" to Argument.Zug(b.san))
 
         eigene.firstOrNull { b -> b.aussagen.any { it.schluessel == "matt.gegeben" } }?.let { liste += mit("staerke.matt", it) }
-        eigene.firstOrNull { b -> sauber(b) && b.aussagen.any { it.schluessel in TAKTIK } }?.let { liste += mit("staerke.taktik", it) }
+        eigene.firstOrNull { b -> sauber(b) && b.taktischerGewinn && b.aussagen.any { it.schluessel in TAKTIK } }?.let { liste += mit("staerke.taktik", it) }
 
         // Je Seite getrennt, damit bei BEIDE nichts vermischt wird.
         val seiten = eigene.groupBy { it.seite }.values
@@ -84,15 +87,17 @@ object Auswertungslogik {
             liste += aussage("staerke.serie", "n" to zahl(serie.size),
                 "von" to zahl(serie.first().zugNummer), "bis" to zahl(serie.last().zugNummer))
         }
-        if (eigene.size >= 15 && eigene.none { it.einstufung == Einstufung.PATZER }) liste += aussage("staerke.keine_patzer")
-        val frei = eigene.filter { !it.einzigerZug }
-        val beste = frei.count { it.einstufung == Einstufung.BESTER }
+        if (eigene.size >= 15 && eigene.none { it.einstufung == Einstufung.PATZER || it.gewinnVorher < 10 }) {
+            liste += aussage("staerke.keine_patzer")
+        }
+        val frei = eigene.filter { !it.einzigerZug && offen(it) }
+        val beste = frei.count { it.einstufung == Einstufung.BESTER && it.mattVerpasst == null }
         if (frei.size >= 8 && beste * 2 >= frei.size) {
             liste += aussage("staerke.beste_zuege", "n" to zahl(beste), "gesamt" to zahl(frei.size))
         }
         for (s in seiten) {
             val anfang = s.take(8)
-            if (anfang.size >= 6 && anfang.all { sauber(it) }) {
+            if (anfang.size >= 6 && anfang.all { sauber(it) && offen(it) }) {
                 liste += aussage("staerke.eroeffnung", "n" to zahl(anfang.size)); break
             }
         }
@@ -108,7 +113,7 @@ object Auswertungslogik {
         var beste = emptyList<ZugBewertung>()
         var aktuell = mutableListOf<ZugBewertung>()
         for (b in zuege) {
-            if (sauber(b)) aktuell += b else aktuell = mutableListOf()
+            if (sauber(b) && offen(b)) aktuell += b else aktuell = mutableListOf()
             if (aktuell.size > beste.size) beste = aktuell.toList()
         }
         return beste
@@ -125,8 +130,9 @@ object Auswertungslogik {
             "gabel.erlaubt" in k -> Schwerpunktart.GABELN
             k.any { it.startsWith("figur.") } -> Schwerpunktart.HAENGENDE_FIGUREN
             idee.any { it in setOf("idee.gabel", "idee.schlag", "idee.fesselung") } -> Schwerpunktart.CHANCEN
-            "material.verlust" in k || "fesselung.eigene" in k -> Schwerpunktart.MATERIAL
+            "material.verlust" in k -> Schwerpunktart.MATERIAL
             b.zugNummer <= 10 && ("entwicklung.dame_frueh" in k ||
+                !b.entwickeltOderZentrum &&
                 idee.any { it in setOf("idee.entwicklung", "idee.rochade", "idee.zentrum") }) -> Schwerpunktart.EROEFFNUNG
             k.any { it.startsWith("koenig.") } -> Schwerpunktart.KOENIG
             b.einstufung >= Einstufung.FEHLER -> Schwerpunktart.RECHNEN
