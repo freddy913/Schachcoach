@@ -1,5 +1,8 @@
 package de.schachcoach.ui.einstellungen
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,19 +28,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.schachcoach.AppContainer
 import de.schachcoach.R
+import de.schachcoach.bild.einlernen
+import de.schachcoach.daten.Sprache
 import de.schachcoach.daten.Brettfarbe
 import de.schachcoach.daten.Darstellung
 import de.schachcoach.daten.Einstellungen
 import de.schachcoach.ui.Navigator
 import de.schachcoach.ui.analyse.StaerkeWahl
 import de.schachcoach.ui.bausteine.Schirm
-import java.util.Locale
+
+private tailrec fun Context.activity(): Activity? =
+    this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
 @Composable
 fun EinstellungenScreen(container: AppContainer, navigator: Navigator) {
@@ -52,7 +60,7 @@ fun EinstellungenScreen(container: AppContainer, navigator: Navigator) {
         ) {
             Gruppe(R.string.einst_engine)
             Wahl(R.string.einst_suchzeit, Einstellungen.SUCHZEITEN, e.suchzeitMs, "suchzeit", {
-                stringResource(R.string.einst_sekunden, String.format(Locale.GERMANY, "%.1f", it / 1000.0))
+                stringResource(R.string.einst_sekunden, String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0], "%.1f", it / 1000.0))
             }) { v -> aendere { it.copy(suchzeitMs = v) } }
             Wahl(R.string.einst_varianten, (1..5).toList(), e.varianten, "varianten", { it.toString() }) { v -> aendere { it.copy(varianten = v) } }
             Wahl(R.string.einst_threads, (1..kerne).toList(), e.threads, "threads", { it.toString() }) { v -> aendere { it.copy(threads = v) } }
@@ -63,6 +71,15 @@ fun EinstellungenScreen(container: AppContainer, navigator: Navigator) {
             StaerkeWahl(e.staerke) { v -> aendere { it.copy(staerke = v) } }
 
             Gruppe(R.string.einst_anzeige)
+            val context = LocalContext.current
+            Wahl(R.string.einst_sprache, Sprache.entries, e.sprache, "sprache", {
+                stringResource(if (it == Sprache.DEUTSCH) R.string.sprache_deutsch else R.string.sprache_englisch)
+            }) { v ->
+                if (v != e.sprache) {
+                    aendere { it.copy(sprache = v) }
+                    context.activity()?.recreate()
+                }
+            }
             Wahl(R.string.einst_darstellung, Darstellung.entries, e.darstellung, "darstellung", {
                 stringResource(
                     when (it) {
@@ -103,6 +120,9 @@ fun EinstellungenScreen(container: AppContainer, navigator: Navigator) {
                 stringResource(if (it) R.string.notation_symbole else R.string.notation_buchstaben)
             }) { v -> aendere { it.copy(figurensymbole = v) } }
 
+            OutlinedButton(navigator::einlernen, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("einlernen")) {
+                Text(stringResource(R.string.einlernen_titel))
+            }
             OutlinedButton(navigator::lizenzen, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lizenzen")) {
                 Text(stringResource(R.string.lizenzen))
             }

@@ -167,6 +167,36 @@ class BildTest {
     }
 
     @Test
+    fun kamerabildIstFotoUndBleibtEsMitNeuenEcken() {
+        erkennung.gib(GRUND, GRUND)
+        val vm = vm()
+        vm.nimm(testBild(), kamera = true)
+        warte { vm.zustand.value.eintrag?.status == Bildstatus.FERTIG && !vm.zustand.value.laedt }
+        assertTrue(vm.zustand.value.eintrag!!.alsFoto)
+        vm.setzeEcken(listOf(1f, 1f, 300f, 1f, 300f, 300f, 1f, 300f))
+        warte { erkennung.aufrufe == 2 && !vm.zustand.value.laedt }
+        assertEquals(listOf<Boolean?>(true, true), erkennung.fotoAufrufe)
+    }
+
+    @Test
+    fun screenshotOderFotoLaesstSichUmschalten() {
+        erkennung.gib(GRUND, GRUND, GRUND)
+        val vm = vm()
+        val e = vm.lies()
+        assertFalse(e.alsFoto)
+        vm.setzeFoto(true)
+        warte { erkennung.aufrufe == 2 && !vm.zustand.value.laedt }
+        assertTrue(vm.zustand.value.eintrag!!.alsFoto)
+        vm.setzeFoto(false)
+        warte { erkennung.aufrufe == 3 && !vm.zustand.value.laedt }
+        assertFalse(vm.zustand.value.eintrag!!.alsFoto)
+        assertEquals(listOf(null, true, false), erkennung.fotoAufrufe)
+        // Mit denselben Ecken gelesen, und die Wahl übersteht einen Neustart.
+        assertEquals(2, erkennung.eckenAufrufe.size)
+        assertEquals(false, vm().zustand.value.eintrag!!.foto)
+    }
+
+    @Test
     fun exifDrehungWirdBeachtet() {
         val datei = File(context.cacheDir, "quer.jpg")
         datei.outputStream().use { Bitmap.createBitmap(300, 100, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }

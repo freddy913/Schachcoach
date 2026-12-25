@@ -44,20 +44,20 @@ class Bildquellen(
  * Cache-Datei. Weil die App CAMERA deklariert, muss die Berechtigung vor dem Aufnehmen erteilt sein.
  */
 @Composable
-fun rememberBildquellen(mehrere: Boolean, onBilder: (List<Uri>) -> Unit): Bildquellen {
+fun rememberBildquellen(mehrere: Boolean, onBilder: (List<Uri>, kamera: Boolean) -> Unit): Bildquellen {
     val context = LocalContext.current
     var aufnahme by rememberSaveable { mutableStateOf("") }
     var verweigert by rememberSaveable { mutableStateOf(false) }
 
     val eins = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
-        if (it != null) onBilder(listOf(it))
+        if (it != null) onBilder(listOf(it), false)
     }
     val viele = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_BILDER)) {
-        if (it.isNotEmpty()) onBilder(it)
+        if (it.isNotEmpty()) onBilder(it, false)
     }
     val foto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val datei = File(aufnahme)
-        if (ok && datei.length() > 0) onBilder(listOf(Uri.fromFile(datei))) else datei.delete()
+        if (ok && datei.length() > 0) onBilder(listOf(Uri.fromFile(datei)), true) else datei.delete()
     }
 
     fun nimmAuf() {

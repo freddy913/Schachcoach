@@ -17,6 +17,7 @@ import de.schachcoach.AppContainer
 import de.schachcoach.R
 import de.schachcoach.auswertung.auswertungZiele
 import de.schachcoach.bild.bildZiele
+import de.schachcoach.daten.Sprachwahl
 import de.schachcoach.mehrbild.mehrbildZiele
 import de.schachcoach.ui.analyse.AnalyseScreen
 import de.schachcoach.ui.editor.EditorScreen
@@ -61,17 +62,32 @@ class Navigator(val nav: NavHostController, private val container: AppContainer)
     /** Öffnet eine vorhandene Partie oder einen Entwurf. */
     fun partie(id: Long) = nav.navigate("analyse/$id")
 
+    private var oeffnet = false
+
+    /** Öffnet eine neue Analyse nur einmal, auch bei einem Doppeltipp (auch während der Überblendung). */
+    private fun einmalOeffnen(f: suspend () -> Unit) {
+        if (oeffnet || nav.currentDestination?.route == Ziel.ANALYSE) return
+        oeffnet = true
+        container.scope.launch {
+            try {
+                f()
+            } finally {
+                oeffnet = false
+            }
+        }
+    }
+
     /** Neue Analyse einer gültigen Stellung. [engineSeite]: "WHITE", "BLACK" oder null. */
     fun analyseFen(fen: String, engineSeite: String? = null, gedreht: Boolean = false) {
-        container.scope.launch { partie(container.partien.neueStellung(fen, engineSeite, gedreht)) }
+        einmalOeffnen { partie(container.partien.neueStellung(fen, engineSeite, gedreht)) }
     }
 
     /** Neue Analyse einer Partie aus PGN. */
     fun analysePgn(pgn: String) {
-        container.scope.launch {
+        einmalOeffnen {
             val id = container.partien.neuAusPgn(pgn)
             if (id != null) partie(id)
-            else Toast.makeText(container.context, R.string.pgn_unlesbar, Toast.LENGTH_LONG).show()
+            else Toast.makeText(Sprachwahl.mit(container.context), R.string.pgn_unlesbar, Toast.LENGTH_LONG).show()
         }
     }
 }

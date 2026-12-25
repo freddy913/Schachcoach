@@ -245,7 +245,8 @@ def flachstil(rng, g, schwarz):
     return aus
 
 
-VERFORMEN = False  # zweite Datenstufe: Proportionen der Figuren stärker verändern
+VERFORMEN = 0  # 0 Grundstufe, 1 Proportionen verändern, 2 starke Form- und Stilstreuung
+SAETZE = None  # None = TRAIN_SAETZE (gewichtet), sonst Liste gleich gewichteter Sätze
 
 
 def verformen(rng, g):
@@ -262,13 +263,57 @@ def verformen(rng, g):
                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
 
 
+def staerker(rng, g, schwarz):
+    """Stufe 2: Strichstärke, hohl/gefüllt, Farbtöne, Verlauf, ohne Innenlinien."""
+    al = g[..., 3]
+    q = al.shape[0]
+    rgb = g[..., :3]
+    kern = lambda a: np.ones((2 * max(1, int(q * a)) + 1,) * 2, np.uint8)
+    u = rng.random()
+    if u < 0.18:  # dunkle Linien verstärken oder ausdünnen
+        rgb = (cv2.erode if rng.random() < 0.6 else cv2.dilate)(rgb, kern(rng.uniform(0.004, 0.012)))
+        rgb = np.minimum(rgb, al[..., None])
+    u = rng.random()
+    if u < 0.30:  # einfarbige Fläche (ohne Innenlinien), optional mit Umriss
+        ton = int(rng.integers(215, 256)) if not schwarz else int(rng.integers(15, 105))
+        farbe = np.clip(ton + rng.integers(-30, 31, 3), 0, 255).astype(np.uint8)
+        bild = np.empty((q, q, 3), np.uint8)
+        bild[:] = farbe
+        if rng.random() < (0.85 if not schwarz else 0.35):
+            rand = al - cv2.erode(al, kern(rng.uniform(0.008, 0.045)))
+            mischen(bild, zufallsfarbe(rng, 0, 90) if not schwarz else zufallsfarbe(rng, 0, 200), rand)
+        rgb = cv2.multiply(bild, cv2.merge([al, al, al]), scale=1 / 255)
+    elif u < 0.36 and not schwarz:  # nur Umriss (wie im Buchdruck), Feld scheint durch
+        rand = cv2.subtract(al, cv2.erode(al, kern(rng.uniform(0.018, 0.04))))
+        lum = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        linien = cv2.multiply(cv2.subtract(al, lum), al, scale=1 / 255)
+        al = cv2.max(rand, linien)
+        rgb = np.zeros_like(rgb)
+    if rng.random() < 0.35:  # Verlauf wie bei 3D-Sätzen
+        w = rng.uniform(0, 2 * np.pi)
+        t = np.linspace(-1, 1, q, dtype=np.float32)
+        rampe = 1 + (np.cos(w) * t[None, :] + np.sin(w) * t[:, None]) * rng.uniform(0.1, 0.38)
+        hell = rng.uniform(0, 70) if schwarz else 0.0
+        rgb = np.clip(rgb * rampe[..., None] + hell * np.clip(1 - rampe, 0, 1)[..., None] * (al[..., None] / 255), 0, 255).astype(np.uint8)
+        rgb = np.minimum(rgb, al[..., None])
+    return np.dstack([rgb, al])
+
+
 def figur_zeichnen(rng, bild, satz, klasse, cy, cx, s, masse, augment=True):
     """Figur der Kantenlänge masse (relativ zur Feldgröße s) mittig auf (cx, cy) zeichnen."""
     ziel = max(8, int(round(s * masse)))
     g = glyphe(satz, klasse, ziel)
     schwarz = klasse > 6
     q = g.shape[0]
-    if augment and VERFORMEN:
+    if augment and VERFORMEN == 2:
+        masse = rng.uniform(0.70, 1.05)
+        ziel = max(8, int(round(s * masse)))
+        g = glyphe(satz, klasse, ziel)
+        if rng.random() < 0.75:
+            g = verformen(rng, g)
+        g = staerker(rng, g, schwarz)
+        q = g.shape[0]  # Mip-Stufe kann sich durch die neue Größe geändert haben
+    elif augment and VERFORMEN:
         if rng.random() < 0.7:
             g = verformen(rng, g)
         if rng.random() < 0.3:
@@ -285,10 +330,11 @@ def figur_zeichnen(rng, bild, satz, klasse, cy, cx, s, masse, augment=True):
     scher = winkel = 0.0
     spiegel = 1.0
     if augment:
-        sx *= rng.uniform(0.86, 1.1)
+        stark = 1.8 if VERFORMEN == 2 else 1.0
+        sx *= rng.uniform(1 - 0.14 * stark, 1 + 0.1 * stark) if stark > 1 else rng.uniform(0.86, 1.1)
         sy *= rng.uniform(0.9, 1.1)
-        scher = rng.uniform(-0.07, 0.07)
-        winkel = rng.uniform(-0.06, 0.06)
+        scher = rng.uniform(-0.07, 0.07) * stark
+        winkel = rng.uniform(-0.06, 0.06) * stark
         if rng.random() < 0.08:
             spiegel = -1.0
     c, sn = np.cos(winkel), np.sin(winkel)
@@ -314,7 +360,7 @@ def figur_zeichnen(rng, bild, satz, klasse, cy, cx, s, masse, augment=True):
     if x0 >= x1 or y0 >= y1:
         return
     teil = bild[y0:y1, x0:x1]
-    if augment and rng.random() < 0.15:  # Schlagschatten
+    if augment and rng.random() < (0.35 if VERFORMEN == 2 else 0.15):  # Schlagschatten
         d = max(1, int(s * rng.uniform(0.02, 0.07)))
         schatten = cv2.GaussianBlur(al, (0, 0), d * 0.7)
         schatten = np.roll(schatten, (d, d), (0, 1))
@@ -351,6 +397,8 @@ def jpeg(rng, bild, lo=25, hi=100):
 
 
 def satz_ziehen(rng):
+    if SAETZE:
+        return SAETZE[rng.integers(len(SAETZE))]
     namen = list(TRAIN_SAETZE)
     p = np.array([TRAIN_SAETZE[n] for n in namen])
     return namen[rng.choice(len(namen), p=p / p.sum())]
@@ -419,21 +467,22 @@ def kachel(rng, klasse):
 
 
 def block(args):
-    global VERFORMEN
-    seed, n, *stufe = args
-    VERFORMEN = bool(stufe and stufe[0])
+    global VERFORMEN, SAETZE
+    seed, n, *rest = args
+    VERFORMEN = int(rest[0]) if rest else 0
+    SAETZE = rest[1] if len(rest) > 1 else None
     rng = np.random.default_rng(seed)
     y = np.where(rng.random(n) < 0.2, 0, rng.integers(1, 13, n)).astype(np.uint8)
     x = np.stack([kachel(rng, int(k)) for k in y])
     return x, y
 
 
-def bauen(name, n, seed, verformen=False, prozesse=2):
+def bauen(name, n, seed, verformen=0, saetze=None, prozesse=2):
     TMP.mkdir(parents=True, exist_ok=True)
     x = np.lib.format.open_memmap(TMP / f"{name}_x.npy", "w+", np.uint8, (n, 64, 64, 3))
     y = np.zeros(n, np.uint8)
     teil = 2000
-    auftraege = [(seed + i, min(teil, n - i * teil), verformen) for i in range((n + teil - 1) // teil)]
+    auftraege = [(seed + i, min(teil, n - i * teil), verformen, saetze) for i in range((n + teil - 1) // teil)]
     with Pool(prozesse) as p:
         for i, (bx, by) in enumerate(p.imap(block, auftraege)):
             x[i * teil:i * teil + len(by)] = bx
@@ -448,12 +497,21 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "bauen"
     cache_bauen()
     if cmd == "bauen2":
-        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=True)
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=1)
+        print("fertig")
+    elif cmd == "bauen3":  # starke Streuung, nur Trainingssätze
+        bauen("train3", int(os.environ.get("N_TRAIN3", 220_000)), 11000, verformen=2, prozesse=1)
+        print("fertig")
+    elif cmd == "bauen_alle":  # ausgeliefertes Modell: Zusatzkacheln der drei Messsätze
+        # Anteil 3,5 : 9,5 wie bei Gewichten merida 1,5 / pirouetti 1 / fantasy 1 neben TRAIN_SAETZE
+        zusatz = ["merida"] * 3 + ["pirouetti"] * 2 + ["fantasy"] * 2
+        bauen("h1", 155_000, 13000, saetze=zusatz, prozesse=1)
+        bauen("h2", 74_000, 14000, verformen=1, saetze=zusatz, prozesse=1)
         print("fertig")
     elif cmd == "bauen":
         bauen("val", int(os.environ.get("N_VAL", 16000)), 900_000)
         bauen("train", int(os.environ.get("N_TRAIN", 420_000)), 1)
-        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=True)
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=1)
         print("fertig")
     elif cmd == "kontakt":
         x, y = block((int(sys.argv[2]) if len(sys.argv) > 2 else 5, 160))

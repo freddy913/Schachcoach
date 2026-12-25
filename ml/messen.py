@@ -215,6 +215,7 @@ def main():
     p.add_argument("--versatz", type=float, default=0.03)
     p.add_argument("--saat", type=int, default=7)
     p.add_argument("--modell", default=str(MODELL))
+    p.add_argument("--alle", action="store_true", help="Modell wurde mit allen 12 Sätzen trainiert")
     a = p.parse_args()
     cv2.setRNGSeed(a.saat)
     d.cache_bauen()
@@ -222,13 +223,19 @@ def main():
     print("Modell", a.modell, Path(a.modell).stat().st_size, "Byte", hashlib.sha256(Path(a.modell).read_bytes()).hexdigest())
     print(f"Ecken-Versatz bis ±{100 * a.versatz:.0f} % eines Feldes, Saat {a.saat}")
     bogen = []
-    bekannt = bericht("Bekannte Figurensätze", messe(netz, list(d.TRAIN_SAETZE), a.bretter, a.versatz, a.saat, bogen))
-    fremd = bericht("Zurückgehaltene Figurensätze", messe(netz, d.HOLDOUT, a.bretter, a.versatz, a.saat, bogen))
+    if a.alle:
+        erg = messe(netz, d.ALLE, a.bretter, a.versatz, a.saat, bogen)
+        bericht("davon die 9 Sätze des Modells ohne Holdout", {n: erg[n] for n in d.TRAIN_SAETZE})
+        gruppen = [("alle 12 Sätze", bericht("Alle 12 Sätze (alle im Training)", erg))]
+    else:
+        bekannt = bericht("Bekannte Figurensätze", messe(netz, list(d.TRAIN_SAETZE), a.bretter, a.versatz, a.saat, bogen))
+        fremd = bericht("Zurückgehaltene Figurensätze", messe(netz, d.HOLDOUT, a.bretter, a.versatz, a.saat, bogen))
+        gruppen = [("bekannt", bekannt), ("zurückgehalten", fremd),
+                   ("zusammen", [np.concatenate([u, v]) for u, v in zip(bekannt, fremd)])]
     cv2.imwrite(str(d.TMP / "kontakt_messung.png"), cv2.resize(np.vstack(bogen), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA))
-    alle = [np.concatenate([u, v]) for u, v in zip(bekannt, fremd)]
-    for name, werte in (("bekannt", bekannt), ("zurückgehalten", fremd), ("zusammen", alle)):
+    for name, werte in gruppen:
         kalibrierung(name, *werte)
-    for name, werte in (("bekannt", bekannt), ("zurückgehalten", fremd)):
+    for name, werte in gruppen[:2]:
         print(f"\n[{name}]", end="")
         verwechslung(*werte)
     for threads in (1, 4):

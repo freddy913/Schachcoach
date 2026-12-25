@@ -184,7 +184,9 @@ class AnalyseViewModelTest {
         assertEquals(1, vm.zustand.value.matt!!.schritt)
         vm.abHier()
         vm.ruhe()
-        assertEquals(1, vm.sans.size)
+        // Die ganze Folge bleibt als Linie erhalten, die Position steht beim gezeigten Schritt.
+        assertEquals(3, vm.sans.size)
+        assertEquals(2, vm.zustand.value.stand!!.pfad().size)
         assertNull(vm.zustand.value.matt)
     }
 

@@ -30,6 +30,8 @@ android {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1,DEPENDENCIES,LICENSE*,NOTICE*}" }
     }
     androidResources { noCompress += "tflite" }
+    // Die App schaltet die Sprache selbst um, also müssen alle Sprachen im Paket bleiben.
+    bundle { language { enableSplit = false } }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

@@ -25,6 +25,7 @@ data class Einstellungen(
     val brettfarbe: Brettfarbe = Brettfarbe.HOLZ,
     val koordinaten: Boolean = true,
     val figurensymbole: Boolean = false,
+    val sprache: Sprache = Sprache.DEUTSCH,
 ) {
     val spielstaerke: Spielstaerke
         get() = if (staerke >= STAERKE_VOLL) Spielstaerke.Voll else Spielstaerke.SkillLevel(staerke)
@@ -54,6 +55,7 @@ class EinstellungenSpeicher(context: Context) {
             .putInt("varianten", e.varianten).putInt("staerke", e.staerke)
             .putString("darstellung", e.darstellung.name).putString("brettfarbe", e.brettfarbe.name)
             .putBoolean("koordinaten", e.koordinaten).putBoolean("figurensymbole", e.figurensymbole)
+            .putString("sprache", e.sprache.name)
             .apply()
     }
 
@@ -69,6 +71,7 @@ class EinstellungenSpeicher(context: Context) {
             brettfarbe = Brettfarbe.entries.firstOrNull { it.name == ablage.getString("brettfarbe", null) } ?: d.brettfarbe,
             koordinaten = ablage.getBoolean("koordinaten", d.koordinaten),
             figurensymbole = ablage.getBoolean("figurensymbole", d.figurensymbole),
+            sprache = Sprache.entries.firstOrNull { it.name == ablage.getString("sprache", null) } ?: d.sprache,
         )
     }
 }

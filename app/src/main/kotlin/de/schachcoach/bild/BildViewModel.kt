@@ -27,7 +27,8 @@ data class BildZustand(
 /** Führt die Erkennung für ein Bild aus; liefert immer einen abgeschlossenen Eintrag. */
 suspend fun erkenneEintrag(dienst: Erkennungsdienst, sitzung: Sitzung, e: BildEintrag, ecken: List<Point>? = null): BildEintrag =
     try {
-        e.mit(dienst.erkenne(sitzung.bild(e), ecken))
+        // Ein als Foto gelesenes Brett bleibt Foto, auch wenn die neuen Ecken ein Rechteck bilden.
+        e.mit(dienst.erkenne(sitzung.bild(e), ecken, e.foto ?: (ecken != null && e.erkanntFoto).takeIf { it }))
     } catch (abbruch: CancellationException) {
         throw abbruch
     } catch (fehler: Exception) {
@@ -57,7 +58,8 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
         if (eintrag?.status == Bildstatus.OFFEN) arbeit = viewModelScope.launch { erkenne(eintrag) }
     }
 
-    fun nimm(uri: Uri) {
+    /** [kamera]: gerade fotografiert, also sicher ein Foto. */
+    fun nimm(uri: Uri, kamera: Boolean = false) {
         arbeit?.cancel()
         arbeit = viewModelScope.launch {
             _zustand.value = _zustand.value.copy(laedt = true, unlesbar = false, ecken = false)
@@ -68,7 +70,7 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
                 _zustand.value = _zustand.value.copy(laedt = false, unlesbar = true)
                 return@launch
             }
-            val neu = BildEintrag(1, datei.name, datei.breite, datei.hoehe)
+            val neu = BildEintrag(1, datei.name, datei.breite, datei.hoehe, foto = true.takeIf { kamera })
             setze(neu)
             sitzung.raeumeAuf(listOf(neu))
             erkenne(neu)
@@ -108,6 +110,16 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
         arbeit?.cancel()
         val neu = e.copy(ecken = ecken)
         arbeit = viewModelScope.launch { erkenne(neu, neu.eckpunkte()) }
+    }
+
+    /** Falsche Einschätzung Screenshot/Foto berichtigen; liest das Bild mit denselben Ecken neu. */
+    fun setzeFoto(foto: Boolean) {
+        val e = _zustand.value.eintrag ?: return
+        if (e.alsFoto == foto && e.status == Bildstatus.FERTIG) return
+        arbeit?.cancel()
+        val neu = e.copy(foto = foto)
+        setze(neu)
+        arbeit = viewModelScope.launch { erkenne(neu, neu.eckpunkte().takeIf { neu.status == Bildstatus.FERTIG }) }
     }
 
     private fun setze(e: BildEintrag) {

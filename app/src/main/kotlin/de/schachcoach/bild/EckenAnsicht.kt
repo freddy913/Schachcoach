@@ -54,6 +54,7 @@ fun EckenAnsicht(
     onFertig: (List<Float>) -> Unit,
     onAbbrechen: () -> Unit,
     modifier: Modifier = Modifier,
+    fertigText: Int = R.string.ecken_lesen,
 ) {
     var ecken by rememberSaveable(eintrag.datei) {
         mutableStateOf(eintrag.ecken.ifEmpty { eintrag.vorgabeEcken() }.toFloatArray())
@@ -160,7 +161,7 @@ fun EckenAnsicht(
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onAbbrechen, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.abbrechen)) }
             Button({ onFertig(ecken.toList()) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("ecken_ok")) {
-                Text(stringResource(R.string.ecken_lesen))
+                Text(stringResource(fertigText))
             }
         }
     }

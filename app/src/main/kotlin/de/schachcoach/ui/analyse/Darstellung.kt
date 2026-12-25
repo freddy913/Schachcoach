@@ -86,8 +86,8 @@ fun ausWeissSicht(w: Wertung, amZug: Side): Wertung = if (amZug == Side.WHITE) w
     is Wertung.Matt -> Wertung.Matt(-w.in_)
 }
 
-/** Zahl mit Vorzeichen und Komma, z. B. „+1,25“. */
-fun bauernZahl(cp: Int): String = (if (cp > 0) "+" else if (cp < 0) "−" else "") + String.format(Locale.GERMANY, "%.2f", abs(cp) / 100.0)
+/** Zahl mit Vorzeichen in der Schreibweise von [sprache], z. B. „+1,25“. */
+fun bauernZahl(cp: Int, sprache: Locale = Locale.GERMANY): String = (if (cp > 0) "+" else if (cp < 0) "−" else "") + String.format(sprache, "%.2f", abs(cp) / 100.0)
 
 /** Anteil des Balkens für Weiß (0..1) zu einer Wertung aus Sicht von Weiß. */
 fun weissAnteil(w: Wertung): Float = when (w) {

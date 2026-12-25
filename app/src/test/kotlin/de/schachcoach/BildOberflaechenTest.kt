@@ -52,7 +52,11 @@ class BildOberflaechenTest {
 
     private val engine = FakeEngine().also(::narrenmattEngine)
     private val erkennung = FakeErkennung()
-    private val container = testContainer(engine).also { it.erkennung = erkennung }
+    private val einlerner = FakeEinlerner()
+    private val container = testContainer(engine).also {
+        it.erkennung = erkennung
+        it.einlerner = einlerner
+    }
     private lateinit var nav: NavHostController
 
     private enum class Art(val qualifiers: String, val schrift: Float, val dunkel: Boolean) {
@@ -160,6 +164,46 @@ class BildOberflaechenTest {
     @Test fun korrekturDunkel() = korrektur(Art.DUNKEL)
     @Test fun korrekturQuer() = korrektur(Art.QUER)
     @Test fun korrekturGross() = korrektur(Art.GROSS)
+
+    private fun einlernen(art: Art) {
+        starte(art)
+        val s = "f_" + art.name.lowercase()
+        oeffne("bild")
+        tippe("einlernen")
+        bis("foto_0")
+        foto("${s}_10_einlernen")
+        for (i in 0..1) {
+            auswahl = listOf(testBild())   // der Import löscht die Quelldatei
+            regel.onNodeWithTag("galerie_$i").performScrollTo().performClick()
+            bis("ecken_ok")
+            if (i == 0) foto("${s}_10_einlernen_ecken")
+            regel.onNodeWithTag("ecken_ok").performClick()
+            bis("lernen")
+        }
+        regel.onNodeWithTag("lernen").performScrollTo()
+        foto("${s}_10_einlernen_bereit")
+        regel.onNodeWithTag("lernen").assertIsEnabled().performClick()
+        bis("aktiv")
+        regel.onNodeWithTag("aktiv").performScrollTo()
+        foto("${s}_10_einlernen_fertig")
+        regel.onNodeWithTag("zuruecksetzen").performClick()
+        regel.waitUntil(15_000) { !da("aktiv") }
+    }
+
+    private fun sprachwahl(art: Art) {
+        starte(art)
+        oeffne("einstellungen")
+        regel.onNodeWithTag("sprache_ENGLISCH").performScrollTo()
+        foto("f_${art.name.lowercase()}_11_einstellungen")
+    }
+
+    @Test fun einstellungenHell() = sprachwahl(Art.HELL)
+    @Test fun einstellungenGross() = sprachwahl(Art.GROSS)
+
+    @Test fun einlernenHell() = einlernen(Art.HELL)
+    @Test fun einlernenDunkel() = einlernen(Art.DUNKEL)
+    @Test fun einlernenQuer() = einlernen(Art.QUER)
+    @Test fun einlernenGross() = einlernen(Art.GROSS)
 
     @Test fun fotoMitKameraWirdUebernommenUndDieRohdateiEntfernt() {
         erkennung.gib(ITALIENISCH)

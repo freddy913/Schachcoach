@@ -178,4 +178,7 @@
     <string name="liste_genauigkeit">Genauigkeit %1$d %%</string>
     <string name="import_titel">Import</string>
     <string name="import_ergebnis">Übernommen: %1$d, mit Fehlern: %2$d</string>
+    <string name="staerke_weniger">Stärke verringern</string>
+    <string name="staerke_mehr">Stärke erhöhen</string>
+    <string name="import_zu_gross">Die Datei ist größer als 2 MB und wurde nicht importiert.</string>
 </resources>

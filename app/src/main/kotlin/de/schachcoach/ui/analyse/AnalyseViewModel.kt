@@ -89,7 +89,22 @@ data class AnalyseZustand(
     val matt: MattAnzeige? = null,
     val umwandlung: Pair<Square, Square>? = null,
     val engineFehler: Boolean = false,
+    /** Ein Zug der Engine steht noch aus (vor ihm läuft ggf. die Bewertung). */
+    val engineZugOffen: Boolean = false,
 ) {
+    /** Die Engine zieht gerade oder soll gleich ziehen. */
+    val engineDran: Boolean
+        get() = matt == null && (sucht == Suchart.ENGINEZUG || engineZugOffen && !engineFehler)
+
+    /** Zurücknehmen nur am Ende einer Linie und nur, wenn darauf ein eigener Zug liegt. */
+    val kannZuruecknehmen: Boolean
+        get() {
+            val s = stand ?: return false
+            val seite = engineSeite ?: return false
+            // Nach einem eigenen Zug ist die Engine am Zug.
+            return s.aktuell.kinder.isEmpty() && s.pfad().any { it.zug != null && it.fen.fenSeite == seite }
+        }
+
     /** Auf dem Brett gezeigte Stellung (beim Abspielen die der Folge). */
     val fen: String? get() = matt?.fen ?: stand?.aktuell?.fen
     val status: Status?
@@ -114,8 +129,11 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
     private var sichtbar = false
 
     /** Offene Aufgaben, damit sie nach Hintergrund oder Drehen weiterlaufen. */
-    private var offeneBewertung: Int? = null
-    private var offenerEngineZug = false
+    private val offeneBewertungen = LinkedHashSet<Int>()
+    private var offenerEngineZug: Boolean
+        get() = _zustand.value.engineZugOffen
+        set(wert) = _zustand.update { it.copy(engineZugOffen = wert) }
+    private var hinweisAbgebrochen = false
     private val eigeneZuege = mutableSetOf<Int>()
     private val analysen = HashMap<String, Suchergebnis>()
 
@@ -167,7 +185,8 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
 
     // ---- Eingaben am Brett ----
 
-    private val eingabeGesperrt get() = _zustand.value.sucht == Suchart.ENGINEZUG
+    private val eingabeGesperrt
+        get() = _zustand.value.let { it.sucht == Suchart.ENGINEZUG || sichtbar && it.engineDran }
 
     fun darfZiehen(feld: Square): Boolean {
         val fen = _zustand.value.fen ?: return false
@@ -226,7 +245,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         uebernimmFolge()
         val neu = b.zieh(zug) ?: return
         eigeneZuege += neu.id
-        offeneBewertung = neu.id.takeIf { it !in _zustand.value.feedback }
+        if (neu.id !in _zustand.value.feedback) offeneBewertungen += neu.id
         offenerEngineZug = neu.kinder.isEmpty() && neu.fen.fenSeite == _zustand.value.engineSeite
         nachAenderung()
     }
@@ -236,7 +255,15 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         val m = _zustand.value.matt ?: return
         abspielen?.cancel()
         b.gehZu(m.startId)
-        m.gewaehlt?.zuege?.take(m.schritt)?.forEach { b.zieh(it) }
+        val zuege = m.gewaehlt?.zuege.orEmpty()
+        if (_zustand.value.engineSeite == null) {
+            // Beide Seiten selbst: die ganze Folge bleibt erhalten, der eigene Zug wird zur Variante.
+            val pfad = listOf(m.startId) + zuege.mapNotNull { b.zieh(it)?.id }
+            b.gehZu(pfad[m.schritt.coerceAtMost(pfad.lastIndex)])
+        } else {
+            // Gegen die Engine gehören nie gespielte Züge nicht in die Partie.
+            zuege.take(m.schritt).forEach { b.zieh(it) }
+        }
         _zustand.update { it.copy(matt = null) }
     }
 
@@ -244,7 +271,6 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
     fun abHier() {
         if (_zustand.value.matt == null) return
         uebernimmFolge()
-        offeneBewertung = null
         offenerEngineZug = false
         nachAenderung()
     }
@@ -256,7 +282,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         abspielen?.cancel()
         f(b)
         _zustand.update { it.copy(matt = null) }
-        offeneBewertung = b.aktuell.id.takeIf { it in eigeneZuege && it !in _zustand.value.feedback }
+        b.aktuell.id.takeIf { it in eigeneZuege && it !in _zustand.value.feedback }?.let { offeneBewertungen += it }
         offenerEngineZug = false
         nachAenderung()
     }
@@ -275,11 +301,14 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
     }
 
     /** Im Spiel gegen die Engine: eigenen Zug samt Antwort entfernen. */
-    fun nimmZurueck() = navigiere { b ->
-        val seite = _zustand.value.engineSeite
-        do {
-            b.loesche(b.aktuell.id)
-        } while (b.aktuell.elternId != null && b.aktuell.fen.fenSeite == seite)
+    fun nimmZurueck() {
+        if (!_zustand.value.kannZuruecknehmen) return
+        navigiere { b ->
+            val seite = _zustand.value.engineSeite
+            do {
+                b.loesche(b.aktuell.id)
+            } while (b.aktuell.elternId != null && b.aktuell.fen.fenSeite == seite)
+        }
     }
 
     // ---- Einstellungen am Bildschirm ----
@@ -305,7 +334,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
 
     fun erneutVersuchen() {
         _zustand.update { it.copy(engineFehler = false) }
-        weiter()
+        if (_zustand.value.matt?.let { it.ergebnis == null } == true) zeigeMatt() else weiter()
     }
 
     // ---- Engine ----
@@ -323,13 +352,14 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
     }
 
     private fun weiter() {
+        // Eine laufende Mattsuche wird nicht unterbrochen; danach (Stopp) geht es weiter.
+        if (_zustand.value.matt?.let { it.ergebnis == null } == true && arbeit?.isActive == true) return
         arbeit?.cancel()
         _zustand.update { it.copy(sucht = null) }
         if (!sichtbar || baum == null || _zustand.value.matt != null || _zustand.value.engineFehler) return
         arbeit = viewModelScope.launch {
             engineAufgabe {
-                offeneBewertung?.let { bewerte(it) }
-                offeneBewertung = null
+                bewerteOffene()
                 if (offenerEngineZug) zieheEngine()
                 analysiereStellung()
             }
@@ -369,24 +399,37 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         if (it.stand?.aktuell?.fen == e.fen && e.varianten.isNotEmpty()) it.copy(bewertung = e) else it
     }
 
-    private suspend fun bewerte(knotenId: Int) {
-        val stand = baum?.stand ?: return
-        val knoten = stand.knoten[knotenId] ?: return
-        val eltern = stand.knoten[knoten.elternId ?: return] ?: return
-        val uci = Zuege.nachUci(knoten.zug ?: return)
+    /** Arbeitet die ausstehenden Zug-Bewertungen ab, die des aktuellen Zugs zuerst. */
+    private suspend fun bewerteOffene() {
+        val b = baum ?: return
+        offeneBewertungen.retainAll(b.stand.knoten.keys)
+        val reihenfolge = offeneBewertungen.sortedByDescending { it == b.aktuell.id }
+        for (knotenId in reihenfolge) {
+            if (knotenId !in offeneBewertungen) continue
+            if (bewerte(knotenId)) offeneBewertungen -= knotenId
+        }
+    }
+
+    /** false, wenn die Bewertung nicht fertig wurde und später nachgeholt werden soll. */
+    private suspend fun bewerte(knotenId: Int): Boolean {
+        val stand = baum?.stand ?: return false
+        val knoten = stand.knoten[knotenId] ?: return true
+        val eltern = stand.knoten[knoten.elternId ?: return true] ?: return true
+        val uci = Zuege.nachUci(knoten.zug ?: return true)
         _zustand.update { it.copy(sucht = Suchart.BEWERTUNG) }
         val vor = analyse(eltern.fen, maxOf(2, einstellungen.varianten))
-        if (vor == null || vor.abgebrochen) return
+        if (vor == null || vor.abgebrochen) return false
         var nach: Suchergebnis? = null
         if (!vorbei(knoten.fen)) {
             nach = analyse(knoten.fen, einstellungen.varianten)
-            if (nach == null || nach.abgebrochen) return
+            if (nach == null || nach.abgebrochen) return false
             zeige(nach)
         }
         val grossvater = eltern.elternId?.let(stand.knoten::get)
         val voriger = if (grossvater != null && eltern.zug != null) ZugBewerter.schlag(grossvater.fen, Zuege.nachUci(eltern.zug!!)) else null
         val ergebnis = Nachpruefung.bewerte(engine, eltern.fen, uci, vor, nach, voriger, einstellungen.suchoptionen(1))
         _zustand.update { it.copy(feedback = it.feedback + (knotenId to ergebnis)) }
+        return true
     }
 
     private suspend fun zieheEngine() {
@@ -410,6 +453,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         when (_zustand.value.sucht) {
             null -> return
             Suchart.STELLUNG, Suchart.MATT, Suchart.HINWEIS -> {
+                hinweisAbgebrochen = true
                 val laufend = arbeit
                 engine.stopp()
                 // Falls die Suche noch gar nicht begonnen hatte, wird die Aufgabe selbst beendet.
@@ -423,7 +467,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
             }
             Suchart.BEWERTUNG, Suchart.ENGINEZUG -> {
                 arbeit?.cancel()
-                offeneBewertung = null
+                if (_zustand.value.sucht == Suchart.BEWERTUNG) offeneBewertungen.clear()
                 offenerEngineZug = false
                 _zustand.update { it.copy(sucht = null) }
             }
@@ -432,6 +476,7 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
 
     fun hinweis() {
         val b = baum ?: return
+        if (_zustand.value.engineDran) return
         if (_zustand.value.matt != null) abHier()
         arbeit?.cancel()
         val knoten = b.aktuell
@@ -439,14 +484,18 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         val eltern = knoten.elternId?.let(b.stand.knoten::get)
         val voriger = if (eltern != null && knoten.zug != null) ZugBewerter.schlag(eltern.fen, Zuege.nachUci(knoten.zug!!)) else null
         leereAuswahl()
+        hinweisAbgebrochen = false
         _zustand.update { it.copy(sucht = Suchart.HINWEIS, hinweis = null) }
         arbeit = viewModelScope.launch {
             engineAufgabe {
-                offeneBewertung?.let { bewerte(it) }
-                offeneBewertung = null
+                bewerteOffene()
                 _zustand.update { it.copy(sucht = Suchart.HINWEIS) }
                 val h = Hinweisgeber(engine).hinweis(knoten.fen, einstellungen.suchoptionen(1), voriger)
                 if (baum?.aktuell?.id == knoten.id) _zustand.update { it.copy(hinweis = h) }
+                if (!hinweisAbgebrochen) {
+                    if (offenerEngineZug) zieheEngine()
+                    analysiereStellung()
+                }
             }
         }
     }
@@ -460,7 +509,6 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
         val knoten = b.aktuell
         leereAuswahl()
         offenerEngineZug = false
-        offeneBewertung = null
         _zustand.update { it.copy(matt = MattAnzeige(knoten.id, knoten.fen), sucht = Suchart.MATT, hinweis = null, engineFehler = false) }
         arbeit = viewModelScope.launch {
             engineAufgabe {

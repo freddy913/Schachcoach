@@ -49,8 +49,10 @@ fun KorrekturAnsicht(
     onAendere: ((BildEintrag) -> BildEintrag) -> Unit,
     onEcken: () -> Unit,
     onFertig: () -> Unit,
+    onFoto: (Boolean) -> Unit,
     einzelbild: Boolean,
     modifier: Modifier = Modifier,
+    onEinlernen: (() -> Unit)? = null,
 ) {
     val leiste: @Composable () -> Unit = {
         Weiterleiste(eintrag, onAendere, onFertig, einzelbild)
@@ -74,8 +76,25 @@ fun KorrekturAnsicht(
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Meldungen(eintrag)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // Falls die automatische Einschätzung nicht stimmt.
+                                for ((istFoto, text, tag) in listOf(
+                                    Triple(false, R.string.art_screenshot, "art_screenshot"),
+                                    Triple(true, R.string.art_foto, "art_foto"),
+                                )) {
+                                    FilterChip(
+                                        eintrag.alsFoto == istFoto, { onFoto(istFoto) }, { Text(stringResource(text)) },
+                                        modifier = Modifier.testTag(tag),
+                                    )
+                                }
+                            }
                             TextButton(onEcken, Modifier.heightIn(min = 48.dp).testTag("ecken_anpassen")) {
                                 Text(stringResource(R.string.korrektur_ecken))
+                            }
+                            if (onEinlernen != null && eintrag.alsFoto) {
+                                TextButton(onEinlernen, Modifier.heightIn(min = 48.dp).testTag("einlernen")) {
+                                    Text(stringResource(R.string.einlernen_titel))
+                                }
                             }
                         }
                     }

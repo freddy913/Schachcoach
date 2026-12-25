@@ -49,7 +49,7 @@ suspend fun teilePgn(context: Context, titel: String, pgn: String) {
 /** Liefert eine Funktion, die über die Dateiauswahl (ohne Berechtigung) ein PGN speichert. */
 @Composable
 fun pgnAlsDatei(): (titel: String, pgn: String) -> Unit {
-    val context = LocalContext.current.applicationContext
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var inhalt by rememberSaveable { mutableStateOf("") }
     val wahl = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PGN_TYP)) { ziel: Uri? ->

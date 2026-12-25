@@ -69,6 +69,14 @@ import de.schachcoach.ui.brett.figurName
 /** Farbe für unsichere Felder der Bilderkennung. */
 val UnsicherFarbe = Color(0x80E0562B)
 
+private val OHNE_ZAEHLER = 0 to 1
+
+/** Halbzug- und Zugzähler einer FEN; fehlende oder unsinnige Angaben werden zu 0 und 1. */
+fun fenZaehler(fen: String): Pair<Int, Int> {
+    val teile = fen.trim().split(Regex("""\s+"""))
+    return (teile.getOrNull(4)?.toIntOrNull()?.coerceAtLeast(0) ?: 0) to (teile.getOrNull(5)?.toIntOrNull()?.coerceAtLeast(1) ?: 1)
+}
+
 private const val SCHIEBEN = "SCHIEBEN"
 private const val RADIERER = "RADIERER"
 
@@ -110,18 +118,26 @@ fun Stellungseditor(
     zeigeRechte: Boolean = true,
     /** Nebeneinander statt untereinander; ohne Angabe nach dem verfügbaren Platz. */
     quer: Boolean? = null,
+    /** Halbzug- und Zugzähler für „FEN kopieren“; [onZaehler] meldet Änderungen. */
+    zaehler: Pair<Int, Int> = OHNE_ZAEHLER,
+    onZaehler: (Pair<Int, Int>) -> Unit = {},
 ) {
     var werkzeug by rememberSaveable { mutableStateOf(SCHIEBEN) }
     var auswahl by rememberSaveable { mutableStateOf<Square?>(null) }
 
     // Die Brett-Gesten halten die Rückrufe fest; deshalb wird immer der neueste Entwurf gelesen.
     val neuester by rememberUpdatedState(entwurf)
+    // Eine Änderung von Hand macht die Zähler aus der FEN ungültig.
+    val vonHand: (Stellungsentwurf) -> Unit = {
+        onZaehler(OHNE_ZAEHLER)
+        onEntwurf(it)
+    }
 
     fun verschiebe(von: Square, nach: Square?) {
         val entwurf = neuester
         val figur = entwurf.felder[von] ?: return
         val ohne = entwurf.entferne(von)
-        onEntwurf(if (nach == null) ohne else ohne.setze(nach, figur))
+        vonHand(if (nach == null) ohne else ohne.setze(nach, figur))
         onFeldBearbeitet(von)
         nach?.let(onFeldBearbeitet)
     }
@@ -144,12 +160,12 @@ fun Stellungseditor(
                 }
             }
             RADIERER -> {
-                onEntwurf(entwurf.entferne(feld))
+                vonHand(entwurf.entferne(feld))
                 onFeldBearbeitet(feld)
             }
             else -> {
                 val figur = Piece.valueOf(werkzeug)
-                onEntwurf(if (entwurf.felder[feld] == figur) entwurf.entferne(feld) else entwurf.setze(feld, figur))
+                vonHand(if (entwurf.felder[feld] == figur) entwurf.entferne(feld) else entwurf.setze(feld, figur))
                 onFeldBearbeitet(feld)
             }
         }
@@ -168,7 +184,11 @@ fun Stellungseditor(
             werkzeug = it
             auswahl = null
         }
-        Optionen(entwurf, onEntwurf, onDrehen, zeigeZugrecht, zeigeRechte) { auswahl = null }
+        val ausFen: (Stellungsentwurf, Pair<Int, Int>) -> Unit = { neu, z ->
+            onEntwurf(neu)
+            onZaehler(z)
+        }
+        Optionen(entwurf, vonHand, ausFen, zaehler, onDrehen, zeigeZugrecht, zeigeRechte) { auswahl = null }
         aktionen()
     }
 
@@ -233,6 +253,8 @@ private fun Palette(gewaehlt: String, onWahl: (String) -> Unit) {
 private fun Optionen(
     entwurf: Stellungsentwurf,
     onEntwurf: (Stellungsentwurf) -> Unit,
+    onFen: (Stellungsentwurf, Pair<Int, Int>) -> Unit,
+    zaehler: Pair<Int, Int>,
     onDrehen: () -> Unit,
     zeigeZugrecht: Boolean,
     zeigeRechte: Boolean,
@@ -313,7 +335,7 @@ private fun Optionen(
         OutlinedButton({ fenDialog = true }) { Text(stringResource(R.string.editor_fen_einfuegen)) }
         OutlinedButton({
             val ablage = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            ablage.setPrimaryClip(ClipData.newPlainText("FEN", entwurf.toFen()))
+            ablage.setPrimaryClip(ClipData.newPlainText("FEN", entwurf.toFen(zaehler.first, zaehler.second)))
         }) { Text(stringResource(R.string.editor_fen_kopieren)) }
     }
 
@@ -328,8 +350,8 @@ private fun Optionen(
     }
 
     if (fenDialog) {
-        FenDialog(onZu = { fenDialog = false }) {
-            onEntwurf(it)
+        FenDialog(onZu = { fenDialog = false }) { neu, z ->
+            onFen(neu, z)
             onNeu()
             fenDialog = false
         }
@@ -342,7 +364,7 @@ private fun Abschnitt(@StringRes text: Int) {
 }
 
 @Composable
-private fun FenDialog(onZu: () -> Unit, onFen: (Stellungsentwurf) -> Unit) {
+private fun FenDialog(onZu: () -> Unit, onFen: (Stellungsentwurf, Pair<Int, Int>) -> Unit) {
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     var fehler by rememberSaveable { mutableStateOf(emptyList<StellungsFehler>()) }
@@ -373,11 +395,11 @@ private fun FenDialog(onZu: () -> Unit, onFen: (Stellungsentwurf) -> Unit) {
         confirmButton = {
             TextButton({
                 when (val e = FenPruefer.pruefe(text)) {
-                    is FenErgebnis.Ok -> onFen(Stellungsentwurf.vonFen(e.fen)!!)
+                    is FenErgebnis.Ok -> onFen(Stellungsentwurf.vonFen(e.fen)!!, fenZaehler(e.fen))
                     // Unfertige oder beendete Stellungen dürfen zum Weiterbearbeiten geladen werden.
                     is FenErgebnis.Fehler -> {
                         val entwurf = Stellungsentwurf.vonFen(text)
-                        if (entwurf != null && e.gruende == listOf(StellungsFehler.SPIEL_BEENDET)) onFen(entwurf)
+                        if (entwurf != null && e.gruende == listOf(StellungsFehler.SPIEL_BEENDET)) onFen(entwurf, fenZaehler(text))
                         else fehler = e.gruende
                     }
                 }

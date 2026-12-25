@@ -59,6 +59,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--gewichte", default=str(TMP / "bestes.pt"))
     p.add_argument("--temperatur", type=float, default=None)
+    p.add_argument("--ziel", default=str(ZIEL))
     a = p.parse_args()
     torch.set_num_threads(2)
     netz = Netz()
@@ -81,8 +82,8 @@ def main():
         modell = tf.lite.TFLiteConverter.from_saved_model(ordner).convert()
     if len(modell) < 500_000:
         raise SystemExit(f"Modell verdächtig klein ({len(modell)} Byte): Gewichte fehlen")
-    ZIEL.parent.mkdir(exist_ok=True)
-    ZIEL.write_bytes(modell)
+    Path(a.ziel).parent.mkdir(exist_ok=True)
+    Path(a.ziel).write_bytes(modell)
 
     from ai_edge_litert.interpreter import Interpreter
     it = Interpreter(model_content=modell, num_threads=2)

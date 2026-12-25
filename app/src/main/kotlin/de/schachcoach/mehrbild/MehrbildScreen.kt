@@ -91,8 +91,8 @@ fun MehrbildScreen(container: AppContainer, navigator: Navigator, vm: MehrbildVi
     val zustand by vm.zustand.collectAsState()
     // Position zum Einfügen übersteht das Neuerstellen während der Bildauswahl.
     var einfuegenNach by rememberSaveable { mutableIntStateOf(OHNE) }
-    val quellen = rememberBildquellen(mehrere = true) {
-        vm.nimm(it, nach = einfuegenNach.takeIf { n -> n != OHNE })
+    val quellen = rememberBildquellen(mehrere = true) { bilder, kamera ->
+        vm.nimm(bilder, nach = einfuegenNach.takeIf { n -> n != OHNE }, kamera = kamera)
         einfuegenNach = OHNE
     }
     val eingang by container.eingang.collectAsState()
@@ -136,7 +136,7 @@ fun MehrbildScreen(container: AppContainer, navigator: Navigator, vm: MehrbildVi
                 EckenAnsicht(vm.sitzung.bild(bearbeitet), bearbeitet, vm::setzeEcken, { vm.zeigeEcken(false) }, m)
             bearbeitet != null -> KorrekturAnsicht(
                 vm.sitzung.bild(bearbeitet), bearbeitet, vm::aendere, { vm.zeigeEcken(true) },
-                onFertig = { vm.bearbeite(null) }, einzelbild = false, modifier = m,
+                onFertig = { vm.bearbeite(null) }, onFoto = vm::setzeFoto, einzelbild = false, modifier = m,
             )
             erkennt != null -> Fortschritt(
                 stringResource(R.string.mehrbild_erkennt, erkennt.first + 1, erkennt.second), vm::abbrechen, m,

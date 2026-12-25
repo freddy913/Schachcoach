@@ -16,8 +16,15 @@ ERBE = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "
 
 
 def pfad(d):
-    """Schreibt Pfaddaten mit eindeutigen Leerzeichen (Android liest kompakte Bogen-Flags nicht)."""
+    """Schreibt Pfaddaten in rein absoluten Befehlen mit eindeutigen Leerzeichen.
+
+    Androids nativer Parser für VectorDrawables wertet relative Befehle nach z anders aus als SVG
+    (der schwarze Turm wurde dadurch zerrissen). Außerdem liest er kompakte Bogen-Flags nicht.
+    Jeder Teilpfad beginnt deshalb mit einem absoluten M.
+    """
     aus, i, befehl = [], 0, None
+    x = y = start_x = start_y = 0.0
+    offen = False
     while i < len(d):
         c = d[i]
         if c in " ,\t\n":
@@ -26,24 +33,53 @@ def pfad(d):
         if c.isalpha():
             befehl = c
             i += 1
-            aus.append(c)
             if c.lower() == "z":
-                befehl = None
+                aus.append("Z")
+                x, y, offen, befehl = start_x, start_y, False, None
             continue
         assert befehl, d
+        art, rel = befehl.upper(), befehl.islower()
         werte = []
         for k in range(ANZAHL[befehl.lower()]):
             while d[i] in " ,\t\n":
                 i += 1
-            if befehl.lower() == "a" and k in (3, 4):
-                werte.append(d[i])
+            if art == "A" and k in (3, 4):
+                werte.append(int(d[i]))
                 i += 1
             else:
                 m = ZAHL.match(d, i)
-                werte.append(m.group())
+                werte.append(float(m.group()))
                 i = m.end()
-        aus.append(" ".join(werte))
+        if rel:
+            if art == "H":
+                werte[0] += x
+            elif art == "V":
+                werte[0] += y
+            elif art == "A":
+                werte[5] += x
+                werte[6] += y
+            else:
+                werte = [w + (x if k % 2 == 0 else y) for k, w in enumerate(werte)]
+        if art != "M" and not offen:
+            aus.append(f"M {zahl(x)} {zahl(y)}")
+        aus.append(art + " " + " ".join(zahl(w) for w in werte))
+        offen = True
+        if art == "H":
+            x = werte[0]
+        elif art == "V":
+            y = werte[0]
+        else:
+            x, y = werte[-2], werte[-1]
+        if art == "M":
+            start_x, start_y = x, y
+            # Weitere Koordinatenpaare nach M sind Linien.
+            befehl = "l" if rel else "L"
     return " ".join(aus)
+
+
+def zahl(w):
+    """Kürzeste Schreibweise mit höchstens vier Nachkommastellen."""
+    return f"{w:.4f}".rstrip("0").rstrip(".") if round(w, 4) != 0 else "0"
 
 
 def farbe(f):
@@ -68,7 +104,7 @@ def laufe(el, stil, pfade):
         d = pfad(el.attrib["d"])
     elif tag == "circle":
         cx, cy, r = (float(el.attrib[k]) for k in ("cx", "cy", "r"))
-        d = f"M {cx - r} {cy} a {r} {r} 0 1 0 {2 * r} 0 a {r} {r} 0 1 0 {-2 * r} 0 z"
+        d = pfad(f"M {cx - r} {cy} a {r} {r} 0 1 0 {2 * r} 0 a {r} {r} 0 1 0 {-2 * r} 0 z")
     else:
         raise AssertionError(tag)
     a = [f'android:pathData="{d}"']

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +31,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +93,28 @@ fun Schachbrett(
     onTipp: ((Square) -> Unit)? = null,
     onZiehen: ((Square, Square?) -> Unit)? = null,
     kannZiehen: (Square) -> Boolean = { true },
+) {
+    // Ein Brett wird nie gespiegelt: a1 liegt auch bei RTL-Sprachen links.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BrettInhalt(platzierung, modifier, gedreht, ausgewaehlt, ziele, schlagZiele, letzterZug, schachFeld, pfeile, markierungen, onTipp, onZiehen, kannZiehen)
+    }
+}
+
+@Composable
+private fun BrettInhalt(
+    platzierung: String,
+    modifier: Modifier,
+    gedreht: Boolean,
+    ausgewaehlt: Square?,
+    ziele: Set<Square>,
+    schlagZiele: Set<Square>,
+    letzterZug: Pair<Square, Square>?,
+    schachFeld: Square?,
+    pfeile: List<Brettpfeil>,
+    markierungen: Map<Square, Color>,
+    onTipp: ((Square) -> Unit)?,
+    onZiehen: ((Square, Square?) -> Unit)?,
+    kannZiehen: (Square) -> Boolean,
 ) {
     val stil = LocalBrettStil.current
     val figuren = remember(platzierung) { figurenAus(platzierung) }

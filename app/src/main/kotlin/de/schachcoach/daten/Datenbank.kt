@@ -43,11 +43,15 @@ interface PartieDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun fuegeEin(partie: Partie): Long
 
+    /** In einer Transaktion. */
+    @Insert
+    suspend fun fuegeAlleEin(partien: List<Partie>)
+
     @Query("SELECT * FROM partie WHERE id = :id")
     suspend fun lade(id: Long): Partie?
 
     @Query("UPDATE partie SET pgn = :pgn, pfad = :pfad, engineSeite = :engineSeite, gedreht = :gedreht, geaendert = :zeit WHERE id = :id")
-    suspend fun sichere(id: Long, pgn: String, pfad: String, engineSeite: String?, gedreht: Boolean, zeit: Long)
+    suspend fun sichere(id: Long, pgn: String, pfad: String, engineSeite: String?, gedreht: Boolean, zeit: Long): Int
 
     @Query("UPDATE partie SET titel = :titel, gespeichert = 1, geaendert = :zeit WHERE id = :id")
     suspend fun speichere(id: Long, titel: String, zeit: Long)
@@ -61,17 +65,14 @@ interface PartieDao {
     )
     suspend fun setzeAuswertung(id: Long, farbe: String, genauigkeit: Double?, zuege: Int?, patzer: Int?, fehler: Int?, ungenau: Int?, zeit: Long)
 
-    @Query(
-        "SELECT * FROM partie WHERE gespeichert = 1 AND (titel LIKE '%' || :suche || '%' ESCAPE '\\' " +
-            "OR pgn LIKE '%' || :suche || '%' ESCAPE '\\') ORDER BY geaendert DESC"
-    )
-    fun gespeicherte(suche: String): Flow<List<Partie>>
+    @Query("SELECT * FROM partie WHERE gespeichert = 1 ORDER BY geaendert DESC")
+    fun gespeicherte(): Flow<List<Partie>>
 
     @Query("SELECT * FROM partie WHERE ausgewertet IS NOT NULL AND id != :ausser ORDER BY ausgewertet")
     suspend fun ausgewertete(ausser: Long): List<Partie>
 
-    @Query("SELECT * FROM partie WHERE gespeichert = 0 ORDER BY geaendert DESC LIMIT 1")
-    suspend fun letzterEntwurf(): Partie?
+    @Query("SELECT * FROM partie ORDER BY geaendert DESC, id DESC LIMIT 1")
+    suspend fun zuletztBearbeitet(): Partie?
 
     @Query("DELETE FROM partie WHERE id = :id")
     suspend fun loesche(id: Long)

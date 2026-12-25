@@ -37,6 +37,24 @@ class Netz(nn.Module):
         return self.aus(self.drop(x.permute(0, 2, 3, 1).flatten(1)))
 
 
+class Kacheldatei:
+    """Liest einzelne Kacheln per pread, ohne die Datei in den Prozess einzublenden."""
+
+    def __init__(self, pfad):
+        m = np.load(pfad, mmap_mode="r")
+        self.n, self.start, self.form = len(m), m.offset, m.shape[1:]
+        self.groesse = int(np.prod(self.form))
+        del m
+        self.fd = os.open(pfad, os.O_RDONLY)
+
+    def __len__(self):
+        return self.n
+
+    def __getitem__(self, idx):
+        roh = b"".join(os.pread(self.fd, self.groesse, self.start + int(i) * self.groesse) for i in idx)
+        return np.frombuffer(roh, np.uint8).reshape((len(idx),) + self.form)
+
+
 class Verbund:
     """Mehrere memmap-Dateien wie ein Feld ansprechen (Indizes aufsteigend sortiert)."""
 
@@ -80,19 +98,21 @@ def main():
     p.add_argument("--batch", type=int, default=192)
     p.add_argument("--lr", type=float, default=4e-3)
     p.add_argument("--daten", nargs="+", default=["train"], help="Namen der Kacheldateien unter /tmp/ml")
-    p.add_argument("--weiter", action="store_true", help="von /tmp/ml/bestes.pt weitertrainieren")
+    p.add_argument("--weiter", action="store_true", help="von --start weitertrainieren")
+    p.add_argument("--start", default=str(TMP / "bestes.pt"))
+    p.add_argument("--name", default="bestes", help="Dateiname der Gewichte unter /tmp/ml")
     p.add_argument("--threads", type=int, default=1, help="1 ist auf ausgelasteten Rechnern am schnellsten")
     a = p.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(1)
     rng = np.random.default_rng(1)
-    xs = [np.load(TMP / f"{n}_x.npy", mmap_mode="r") for n in a.daten]
+    xs = [Kacheldatei(TMP / f"{n}_x.npy") for n in a.daten]
     y = np.concatenate([np.load(TMP / f"{n}_y.npy") for n in a.daten])
     x = Verbund(xs)
     vx, vy = np.load(TMP / "val_x.npy"), np.load(TMP / "val_y.npy")
     netz = Netz().to(memory_format=torch.channels_last)
     if a.weiter:
-        netz.load_state_dict(torch.load(TMP / "bestes.pt"))
+        netz.load_state_dict(torch.load(a.start))
     print("Parameter:", sum(t.numel() for t in netz.parameters()), flush=True)
     opt = torch.optim.AdamW(netz.parameters(), lr=a.lr, weight_decay=0.05)
     gesamt = a.bilder // a.batch
@@ -126,10 +146,10 @@ def main():
             print(f"schritt {schritt} ({100 * f:.0f} %) train {summe / anzahl:.4f} val_acc {acc:.5f} val_loss {vl:.4f} "
                   f"lr {lr:.2e} {schritt * a.batch / (time.time() - start):.0f} Bilder/s", flush=True)
             summe, anzahl = 0.0, 0
-            torch.save(netz.state_dict(), TMP / "letztes.pt")
+            torch.save(netz.state_dict(), TMP / f"{a.name}_letztes.pt")
             if acc >= bester:
                 bester = acc
-                torch.save(netz.state_dict(), TMP / "bestes.pt")
+                torch.save(netz.state_dict(), TMP / f"{a.name}.pt")
     print("fertig, beste val_acc", bester)
 
 

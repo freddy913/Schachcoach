@@ -28,6 +28,24 @@ class LiteRtFigurenErkenner(context: Context, modell: String, private val hoehe:
     }
 
     override fun klassifiziere(felder: List<Mat>): Array<FloatArray> {
+        val ausgabe = Array(felder.size) { FloatArray(13) }
+        val eingabe = eingabe(felder)
+        interpreter.run(eingabe, ausgabe)
+        return ausgabe
+    }
+
+    /** Für Modelle mit zweitem Ausgang: (Wahrscheinlichkeiten [N,13], Merkmale [N,n]). */
+    fun mitMerkmalen(felder: List<Mat>): Pair<Array<FloatArray>, Array<FloatArray>> {
+        val eingabe = eingabe(felder)
+        val klassen = if (interpreter.getOutputTensor(0).shape().last() == 13) 0 else 1
+        val laenge = interpreter.getOutputTensor(1 - klassen).shape().last()
+        val softmax = Array(felder.size) { FloatArray(13) }
+        val merkmale = Array(felder.size) { FloatArray(laenge) }
+        interpreter.runForMultipleInputsOutputs(arrayOf<Any>(eingabe), mapOf<Int, Any>(klassen to softmax, 1 - klassen to merkmale))
+        return softmax to merkmale
+    }
+
+    private fun eingabe(felder: List<Mat>): ByteBuffer {
         if (felder.size != anzahl) {
             interpreter.resizeInput(0, intArrayOf(felder.size, hoehe, BREITE, 3))
             interpreter.allocateTensors()
@@ -41,9 +59,7 @@ class LiteRtFigurenErkenner(context: Context, modell: String, private val hoehe:
             for (b in bytes) eingabe.putFloat((b.toInt() and 0xFF) / 255f)
         }
         eingabe.rewind()
-        val ausgabe = Array(felder.size) { FloatArray(13) }
-        interpreter.run(eingabe, ausgabe)
-        return ausgabe
+        return eingabe
     }
 
     override fun close() = interpreter.close()

@@ -1,0 +1,7 @@
+Das Modell figuren_foto.tflite wurde mit dem Datensatz ChessReD (Masouris und van Gemert) trainiert.
+Der Datensatz steht unter Creative Commons Namensnennung - Nicht kommerziell - Weitergabe unter gleichen
+Bedingungen 4.0 International (CC BY-NC-SA 4.0).
+
+Vollständiger Lizenztext: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Vor einer Weitergabe der App das Modell entfernen oder mit anderen Daten neu trainieren.

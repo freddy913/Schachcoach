@@ -11,17 +11,23 @@
 ## Ausgeführt
 Nur Bau, Robolectric (mit Fake-Engine) und Lint. **Kein Emulator, kein Gerät** (macht der Leiter): echte Engine-Anbindung, Stockfish-Start, Teilen/Dateiauswahl, Ziehen mit Finger, TalkBack, predictive back, Ränder auf echtem Gerät, Prozessende und Drehen der Activity sind dort ungeprüft. Geprüft ist stattdessen: neues ViewModel aus der DB, `StateRestorationTester` für den Editor.
 
-`flock /tmp/gradle.lock /tmp/bauloop.sh :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` -> `GEBAUT nach 1` (Stand inklusive Arbeiter F):
+`flock /tmp/gradle.lock /tmp/bauloop.sh :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` -> `GEBAUT nach 1` (nach der Korrekturrunde, inklusive Arbeiter F):
 ```
-AnalyseViewModelTest 18, AuswertungTest 6, BildOberflaechenTest 18, BildTest 11, BrettmodellTest 7,
-FeedbackTexteTest 3, MehrbildTest 9, OberflaechenTest 7, RepositoryTest 5, ScreenshotTest 4
-failures="0" errors="0" skipped="0" (alle)
-Lint: 0 errors, 19 warnings
+AnalyseViewModelTest 18, AuswertungTest 6, BildOberflaechenTest 24, BildTest 13, BrettmodellTest 7,
+EinlernenTest 2, FeedbackTexteTest 3, KorrekturEActivityTest 2, KorrekturEOberflaecheTest 7,
+KorrekturETest 17, MehrbildTest 9, OberflaechenTest 7, RepositoryTest 5, ScreenshotTest 4,
+SpracheGeraetTest 1, SpracheTest 1, VektorPfadTest 2  = 128, 0 Fehler, 0 übersprungen
+Lint: 0 errors, 19 warnings, 2 hints
 ```
-Warnungen in meinen Dateien: PluralsCandidate (5), ChromeOsAbiSupport (2), UseKtx (1), UnusedResources `stellung_bearbeiten` (1; Fehlalarm, ein Test klickt den Eintrag).
-APK `app/build/outputs/apk/debug/app-debug.apk`, 111 MB; `aapt2 dump permissions`: nur CAMERA (plus AndroidX-interne Receiver-Berechtigung), kein INTERNET; libstockfish, opencv, tflite und Modell enthalten.
+APK `app/build/outputs/apk/debug/app-debug.apk` (25.12., 22:31), 112 MB, nur `lib/arm64-v8a`.
 
-Screenshots in `app/build/screens` (ohne Präfix `f_`: meine; hell, dunkel, quer, 360dp mit Schrift 1,3) angesehen. Danach behoben: Hinweis-Symbol, abgeschnittener Titel „Gespeichert“, zu kleiner Bereich bei großer Schrift, Balken in der Matt-Ansicht, roter Pfeil der besseren Alternative (jetzt grün). Nach der letzten Farbänderung nur `hell_3_feedback.png` erneut angesehen.
+Screenshots in `app/build/screens` beim ersten Durchgang angesehen; nach der Korrekturrunde nur Feedback-Ansicht hell, dunkel und groß.
+
+## Korrekturrunde (E1–E24)
+- Alle behoben. Vor der Änderung schlugen die Reproduktionstests für E1–E17, E21–E23 fehl (Gegenfall E1 Engine-Spiel und E23 ohne Varianten waren schon richtig); der E18-Test entstand danach.
+- E19, E20 am gemergten Manifest geprüft, ohne eigenen Test. Zusätzlich `fullBackupContent="false"`.
+- E24: `tools/figuren_erzeugen.py` schreibt nur noch absolute Befehle; alle 12 Figuren neu erzeugt; mit `rsvg-convert` pixelgleich zu vorher. Keine `ic_*.xml` mit `z m`. Robolectric zeigt den Fehler nicht: **am Emulator nachsehen**.
+- Zwei vorhandene Erwartungen an die neuen Vorgaben angepasst: `AnalyseViewModelTest` (E1: nach „Ab hier“ bleibt die ganze Folge erhalten), `RepositoryTest` (E16: gespeicherte Partie zählt als zuletzt bearbeitet).
 
 Durch Tests gefunden und behoben: Der Editor las nach dem ersten Zug einen veralteten Entwurf (gemerkter Funktionsverweis in den Brettgesten).
 

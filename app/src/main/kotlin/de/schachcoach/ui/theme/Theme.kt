@@ -1,13 +1,19 @@
 package de.schachcoach.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import de.schachcoach.core.feedback.Einstufung
 import de.schachcoach.daten.Brettfarbe
 import de.schachcoach.daten.Darstellung
@@ -73,7 +79,23 @@ fun SchachTheme(einstellungen: Einstellungen = Einstellungen(), inhalt: @Composa
         LocalDunkel provides dunkel,
         LocalBrettStil provides BrettStil(einstellungen.brettfarbe, einstellungen.koordinaten, einstellungen.figurensymbole),
     ) {
+        Systemleisten(dunkel)
         MaterialTheme(colorScheme = if (dunkel) Dunkel else Hell, content = inhalt)
+    }
+}
+
+/** Symbole der Status- und Navigationsleiste passend zum Thema der App, nicht zu dem des Geräts. */
+@Composable
+private fun Systemleisten(dunkel: Boolean) {
+    val ansicht = LocalView.current
+    if (ansicht.isInEditMode) return
+    SideEffect {
+        var kontext: Context? = ansicht.context
+        while (kontext is ContextWrapper && kontext !is Activity) kontext = kontext.baseContext
+        val fenster = (kontext as? Activity)?.window ?: return@SideEffect
+        val leisten = WindowCompat.getInsetsController(fenster, ansicht)
+        leisten.isAppearanceLightStatusBars = !dunkel
+        leisten.isAppearanceLightNavigationBars = !dunkel
     }
 }
 

@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application>
-        <activity android:name=".SelbsttestActivity" android:exported="true" />
+        <!-- Nur per adb startbar (die Shell hat DUMP), nicht von anderen Apps. -->
+        <activity
+            android:name=".SelbsttestActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- Kommt aus compose ui-test-manifest und muss nicht von außen erreichbar sein. -->
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="false"
+            tools:replace="android:exported" />
     </application>
 </manifest>

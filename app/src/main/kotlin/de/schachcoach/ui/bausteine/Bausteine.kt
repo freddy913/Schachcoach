@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +64,7 @@ fun IconKnopf(@DrawableRes bild: Int, beschreibung: String, modifier: Modifier =
 /** Beschriftung mit Symbol für Knöpfe. */
 @Composable
 fun SymbolText(@DrawableRes bild: Int, text: String) {
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(bild), null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text)

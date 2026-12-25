@@ -4,27 +4,27 @@
     android:width="45dp" android:height="45dp"
     android:viewportWidth="45" android:viewportHeight="45">
     <path
-        android:pathData="M 3.25 12.0 a 2.75 2.75 0 1 0 5.5 0 a 2.75 2.75 0 1 0 -5.5 0 z"
+        android:pathData="M 3.25 12 A 2.75 2.75 0 1 0 8.75 12 A 2.75 2.75 0 1 0 3.25 12 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd" />
     <path
-        android:pathData="M 11.25 9.0 a 2.75 2.75 0 1 0 5.5 0 a 2.75 2.75 0 1 0 -5.5 0 z"
+        android:pathData="M 11.25 9 A 2.75 2.75 0 1 0 16.75 9 A 2.75 2.75 0 1 0 11.25 9 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd" />
     <path
-        android:pathData="M 19.75 8.0 a 2.75 2.75 0 1 0 5.5 0 a 2.75 2.75 0 1 0 -5.5 0 z"
+        android:pathData="M 19.75 8 A 2.75 2.75 0 1 0 25.25 8 A 2.75 2.75 0 1 0 19.75 8 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd" />
     <path
-        android:pathData="M 28.25 9.0 a 2.75 2.75 0 1 0 5.5 0 a 2.75 2.75 0 1 0 -5.5 0 z"
+        android:pathData="M 28.25 9 A 2.75 2.75 0 1 0 33.75 9 A 2.75 2.75 0 1 0 28.25 9 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd" />
     <path
-        android:pathData="M 36.25 12.0 a 2.75 2.75 0 1 0 5.5 0 a 2.75 2.75 0 1 0 -5.5 0 z"
+        android:pathData="M 36.25 12 A 2.75 2.75 0 1 0 41.75 12 A 2.75 2.75 0 1 0 36.25 12 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd" />
     <path
-        android:pathData="M 9 26 c 8.5 -1.5 21 -1.5 27 0 l 2.5 -12.5 L 31 25 l -.3 -14.1 -5.2 13.6 -3 -14.5 -3 14.5 -5.2 -13.6 L 14 25 6.5 13.5 z"
+        android:pathData="M 9 26 C 17.5 24.5 30 24.5 36 26 L 38.5 13.5 L 31 25 L 30.7 10.9 L 25.5 24.5 L 22.5 10 L 19.5 24.5 L 14.3 10.9 L 14 25 L 6.5 13.5 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd"
         android:strokeColor="#000000"
@@ -32,7 +32,7 @@
         android:strokeLineCap="butt"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M 9 26 c 0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5 -1.5 1 -1.5 2.5 -1.5 2.5 -1.5 1.5 .5 2.5 .5 2.5 6.5 1 16.5 1 23 0 0 0 1.5 -1 0 -2.5 0 0 .5 -1.5 -1 -2.5 -.5 -2.5 -.5 -2 .5 -3.5 1 -2 2.5 -2 2.5 -4 -8.5 -1.5 -18.5 -1.5 -27 0 z"
+        android:pathData="M 9 26 C 9 28 10.5 28 11.5 30 C 12.5 31.5 12.5 31 12 33.5 C 10.5 34.5 10.5 36 10.5 36 C 9 37.5 11 38.5 11 38.5 C 17.5 39.5 27.5 39.5 34 38.5 C 34 38.5 35.5 37.5 34 36 C 34 36 34.5 34.5 33 33.5 C 32.5 31 32.5 31.5 33.5 30 C 34.5 28 36 28 36 26 C 27.5 24.5 17.5 24.5 9 26 Z"
         android:fillColor="#000000"
         android:fillType="evenOdd"
         android:strokeColor="#000000"
@@ -40,13 +40,13 @@
         android:strokeLineCap="butt"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M 11 38.5 a 35 35 1 0 0 23 0"
+        android:pathData="M 11 38.5 A 35 35 1 0 0 34 38.5"
         android:strokeColor="#000000"
         android:strokeWidth="1.5"
         android:strokeLineCap="butt"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M 11 29 a 35 35 1 0 1 23 0 m -21.5 2.5 h 20 m -21 3 a 35 35 1 0 0 22 0 m -23 3 a 35 35 1 0 0 24 0"
+        android:pathData="M 11 29 A 35 35 1 0 1 34 29 M 12.5 31.5 H 32.5 M 11.5 34.5 A 35 35 1 0 0 33.5 34.5 M 10.5 37.5 A 35 35 1 0 0 34.5 37.5"
         android:strokeColor="#ECECEC"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"

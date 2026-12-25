@@ -32,4 +32,20 @@
         <item quantity="one">%d Feld ist unsicher und markiert.</item>
         <item quantity="other">%d Felder sind unsicher und markiert.</item>
     </plurals>
+    <string name="art_screenshot">Screenshot</string>
+    <string name="art_foto">Foto</string>
+    <string name="einlernen_titel">Mein Brett einlernen</string>
+    <string name="einlernen_anleitung">Stell die Grundstellung auf und fotografiere das Brett zweimal: einmal von der weißen und einmal von der schwarzen Seite. Das kann die Erkennung deiner Figuren in Fotos verbessern.</string>
+    <string name="einlernen_foto_weiss">Foto 1 · von der weißen Seite</string>
+    <string name="einlernen_foto_schwarz">Foto 2 · von der schwarzen Seite</string>
+    <string name="einlernen_ecken">Ecken prüfen</string>
+    <string name="einlernen_ecken_ok">Ecken passen</string>
+    <string name="einlernen_geprueft">Grundstellung erkannt</string>
+    <string name="einlernen_keine_grundstellung">Keine Grundstellung erkannt. Prüfe die Ecken oder nimm ein neues Foto.</string>
+    <string name="einlernen_fehler">Das Foto ließ sich nicht auswerten.</string>
+    <string name="einlernen_start">Einlernen</string>
+    <string name="einlernen_aktiv">Dein Brett ist eingelernt.</string>
+    <string name="einlernen_zuruecksetzen">Zurücksetzen</string>
+    <string name="liz_fotomodell">Modell für Brettfotos</string>
+    <string name="liz_fotomodell_text">Trainiert mit ChessReD (CC BY-NC-SA 4.0). Nur für private Nutzung.</string>
 </resources>

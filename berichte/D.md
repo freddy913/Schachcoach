@@ -4,9 +4,11 @@
 `ml/modell/figuren_screenshot.tflite`, **1 100 920 Byte**,
 SHA-256 `e37b7b377fddbcec15cd8ae754aea38dd98e0c89ed86abc1cb2b513d2efc366a`.
 
-**Offen für die Integration:** `app/src/main/assets/figuren_screenshot.tflite` enthält bei Abgabe noch den
-Zwischenstand (SHA-256 `8fbd10a7…`, vor der Verbesserung). Die Datei aus `ml/modell/` muss neu kopiert und die
-APK neu gebaut werden. Ich habe `app/` nicht angefasst.
+**Ausgeliefert** in `ml/modell/` und `app/src/main/assets/` (identisch). Die APK muss danach neu gebaut werden.
+Das ausgelieferte Modell ist das ohne Holdout trainierte; die Messwerte unten gelten also genau für diese Datei.
+
+Zusätzlich auf den Screenshot-Testbildern `vision/src/test/resources/vision` (Ecken aus `wahrheit.csv`,
+`ml/messen_vision.py`): **44/44 Bretter, 100 % Felder**. Das sind erzeugte Testbilder, keine fremden Apps.
 
 ## Methode
 - Kacheln selbst erzeugt: 420 000 + 200 000 (zweite Stufe mit verzerrten Figurenformen), 9 lichess-Sätze
@@ -38,6 +40,29 @@ Also kaum Gewinn; nur die Unsicherheit bei fremden Sätzen ist besser (für 95 %
 Figurenentwurf von pirouetti, und an zurückgehaltenen Sätzen darf nicht trainiert werden. Die Idee zur
 Verbesserung entstand aus den Fehlern auf diesen Sätzen; der Wert „zurückgehalten“ nach der Verbesserung ist
 deshalb nicht mehr ganz unberührt.
+
+## Zweiter Verbesserungsversuch (verworfen)
+Stufe 3 (`daten.py bauen3`, 220 000 Kacheln): stärkere Verzerrung und Scherung, Strichstärke per Morphologie,
+einfarbig ohne Innenlinien bzw. nur Umriss, weitere Farbtöne, 3D-Verlauf, mehr Schatten, Größe 70–105 %.
+14 min Feintuning vom ausgelieferten Stand, nur auf den 9 Trainingssätzen. Gleiche Messbretter (±3 %):
+
+| | ausgeliefert (vorher) | Stufe 3 (nachher) |
+|---|---|---|
+| bekannt Felder / Bretter | 99,99 % / 99,4 % | 99,96 % / 98,1 % |
+| zurückgehalten Felder / Bretter | 96,75 % / 61,1 % | 96,42 % / 50,8 % |
+| merida / fantasy / pirouetti Bretter | 95,0 / 88,3 / 0 % | 96,7 / 55,8 / 0 % |
+| vision-Screenshots | 44/44 | 43/44 |
+| richtige Felder markiert bei 95 % markierten Fehlern (fremde Sätze) | 22 % | 11 % |
+
+Die Verallgemeinerung wurde schlechter, deshalb bleibt das alte Modell. Nur die Unsicherheit wurde brauchbarer.
+Vermutete Ursache (nicht geprüft): Die starke Streuung kostet bei 272 909 Parametern Trennschärfe.
+
+Weitere freie Sätze: ungenutzt sind nur mono (einfarbige cburnett-Variante) und letter (Buchstaben); beide
+bringen keine neuen Formen. Alle anderen sind NC, unfrei oder ungeklärt.
+
+**Nicht gemacht:** ein Modell mit allen 12 Sätzen, weil es an die Bedingung „Verbesserung gemessen“ geknüpft war.
+Es wäre bei merida, fantasy, pirouetti vermutlich besser, hätte aber keine unabhängige Quote mehr
+(`daten.py bauen_rest` erzeugt die Zusatzkacheln, ca. 6 min; Feintuning ca. 15 min).
 
 ## Verwechslungen (volle 13x13-Matrix: Ausgabe von `messen.py`)
 - bekannt: 7 Fehler auf 69 120 Feldern (4 leer→Figur, 2 P→p, 1 B→b).

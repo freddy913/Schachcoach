@@ -85,7 +85,7 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
      * Kopiert die Bilder sofort (die Leserechte gelten nur kurz) und liest sie nacheinander.
      * [ersetzen]: neue Partie; sonst anhängen bzw. hinter dem Bild [nach] einfügen.
      */
-    fun nimm(uris: List<Uri>, ersetzen: Boolean = false, nach: Int? = null) {
+    fun nimm(uris: List<Uri>, ersetzen: Boolean = false, nach: Int? = null, kamera: Boolean = false) {
         lesen?.cancel()
         angehalten = false
         lesen = viewModelScope.launch {
@@ -102,7 +102,7 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             for (uri in uris.take(maxOf(0, platz))) {
                 val datei = withContext(Dispatchers.IO) { Bildspeicher.importiere(container.context, uri, sitzung.ordner) }
                 if (uri.scheme == "file") uri.path?.let { java.io.File(it).delete() }
-                if (datei == null) unlesbar++ else neue += BildEintrag(id++, datei.name, datei.breite, datei.hoehe)
+                if (datei == null) unlesbar++ else neue += BildEintrag(id++, datei.name, datei.breite, datei.hoehe, foto = true.takeIf { kamera })
             }
             _zustand.update { z ->
                 val stelle = nach?.let { n -> z.eintraege.indexOfFirst { it.id == n } }?.takeIf { it >= 0 }
@@ -220,6 +220,21 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             _zustand.update { it.copy(laedt = true) }
             val neu = e.copy(ecken = ecken)
             ersetze(erkenneEintrag(container.erkennung, sitzung, neu, neu.eckpunkte()))
+            _zustand.update { it.copy(laedt = false) }
+        }
+    }
+
+    fun setzeFoto(foto: Boolean) {
+        val z = _zustand.value
+        val e = z.bearbeitet?.let(z::eintrag) ?: return
+        if (e.alsFoto == foto && e.status == Bildstatus.FERTIG) return
+        val neu = e.copy(foto = foto)
+        ersetze(neu)
+        lesen?.cancel()
+        lesen = viewModelScope.launch {
+            _zustand.update { it.copy(laedt = true) }
+            val ecken = neu.eckpunkte().takeIf { neu.status == Bildstatus.FERTIG }
+            ersetze(erkenneEintrag(container.erkennung, sitzung, neu, ecken))
             _zustand.update { it.copy(laedt = false) }
         }
     }

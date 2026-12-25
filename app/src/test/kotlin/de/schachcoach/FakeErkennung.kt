@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import de.schachcoach.bild.Einlerndienst
 import de.schachcoach.bild.Erkennungsdienst
 import de.schachcoach.vision.Art
 import de.schachcoach.vision.AusrichtungQuelle
@@ -24,7 +25,11 @@ class FakeErkennung : Erkennungsdienst {
     var fehler = false
     var haengt: CompletableDeferred<Unit>? = null
 
-    override suspend fun erkenne(datei: File, ecken: List<Point>?): Erkennung {
+    /** Die Vorgaben Foto/Screenshot der Aufrufe. */
+    val fotoAufrufe = mutableListOf<Boolean?>()
+
+    override suspend fun erkenne(datei: File, ecken: List<Point>?, istFoto: Boolean?): Erkennung {
+        fotoAufrufe += istFoto
         check(datei.exists()) { "Bild fehlt" }
         haengt?.await()
         aufrufe++
@@ -74,4 +79,27 @@ fun testBild(breite: Int = 400, hoehe: Int = 400, name: String = "test${System.n
     val datei = File(ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, name)
     datei.outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return Uri.fromFile(datei)
+}
+
+/** Einlernen ohne OpenCV und Modell. */
+class FakeEinlerner : Einlerndienst {
+    override var eingelernt = false
+    var grundstellung = true
+    var gelernt = 0
+
+    override suspend fun findeEcken(datei: File): List<Point> =
+        listOf(Point(20.0, 20.0), Point(380.0, 20.0), Point(380.0, 380.0), Point(20.0, 380.0))
+
+    override suspend fun istGrundstellung(datei: File, ecken: List<Point>) = grundstellung
+
+    override suspend fun lerneEin(fotos: List<Pair<File, List<Point>>>): Boolean {
+        check(fotos.size == 2 && fotos.all { it.first.exists() && it.second.size == 4 })
+        gelernt++
+        eingelernt = true
+        return true
+    }
+
+    override fun zuruecksetzen() {
+        eingelernt = false
+    }
 }

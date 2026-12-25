@@ -23,7 +23,8 @@ class RepositoryTest {
         assertEquals(id, partien.letzterEntwurf()?.id)
         partien.speichere(id, "Meine Eröffnung")
         assertEquals(listOf("Meine Eröffnung"), partien.gespeicherte().first().map { it.titel })
-        assertNull(partien.letzterEntwurf())
+        // Zuletzt bearbeitet ist auch eine gespeicherte Partie.
+        assertEquals(id, partien.letzterEntwurf()?.id)
     }
 
     @Test

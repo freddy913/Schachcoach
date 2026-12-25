@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -51,11 +52,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 private const val MAX_DATEI = 2_000_000
+
+/** PGN ist oft noch in ISO-8859-1 geschrieben; gültiges UTF-8 hat Vorrang. */
+fun pgnText(bytes: ByteArray): String = try {
+    Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
+} catch (_: CharacterCodingException) {
+    String(bytes, Charsets.ISO_8859_1)
+}
 
 @Composable
 fun GespeichertScreen(container: AppContainer, navigator: Navigator) {
@@ -75,6 +88,7 @@ fun GespeichertScreen(container: AppContainer, navigator: Navigator) {
     val oeffnen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         container.scope.launch {
+            var zuGross = false
             val text = withContext(Dispatchers.IO) {
                 try {
                     context.contentResolver.openInputStream(uri)?.use { ein ->
@@ -85,7 +99,10 @@ fun GespeichertScreen(container: AppContainer, navigator: Navigator) {
                             if (gelesen < 0) break
                             n += gelesen
                         }
-                        if (n > MAX_DATEI) null else String(puffer, 0, n, Charsets.UTF_8).removePrefix("\uFEFF")
+                        if (n > MAX_DATEI) {
+                            zuGross = true
+                            null
+                        } else pgnText(puffer.copyOf(n))
                     }
                 } catch (_: IOException) {
                     null
@@ -97,7 +114,9 @@ fun GespeichertScreen(container: AppContainer, navigator: Navigator) {
                 val namen = listOfNotNull(tags["White"], tags["Black"]).filter { it != "?" }
                 if (namen.size == 2) "${namen[0]} – ${namen[1]}" else "$importTitel $nummer"
             }
-            Toast.makeText(context, ressourcen.getString(R.string.import_ergebnis, gut, fehlerhaft), Toast.LENGTH_LONG).show()
+            val meldung = if (zuGross) ressourcen.getString(R.string.import_zu_gross)
+            else ressourcen.getString(R.string.import_ergebnis, gut, fehlerhaft)
+            Toast.makeText(context, meldung, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -163,7 +182,7 @@ private fun Zeile(
     ) {
         Column(Modifier.weight(1f)) {
             Text(p.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val datum = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.GERMANY).format(Date(p.geaendert))
+            val datum = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, LocalConfiguration.current.locales[0]).format(Date(p.geaendert))
             val farbe = when (p.nutzerfarbe) {
                 "WEISS" -> stringResource(R.string.gegner_ich_weiss)
                 "SCHWARZ" -> stringResource(R.string.gegner_ich_schwarz)

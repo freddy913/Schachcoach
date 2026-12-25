@@ -32,4 +32,20 @@
         <item quantity="one">%d square is uncertain and marked.</item>
         <item quantity="other">%d squares are uncertain and marked.</item>
     </plurals>
+    <string name="art_screenshot">Screenshot</string>
+    <string name="art_foto">Photo</string>
+    <string name="einlernen_titel">Teach my board</string>
+    <string name="einlernen_anleitung">Set up the starting position and take two photos of the board: one from White’s side and one from Black’s. This can improve how your pieces are recognised in photos.</string>
+    <string name="einlernen_foto_weiss">Photo 1 · from White’s side</string>
+    <string name="einlernen_foto_schwarz">Photo 2 · from Black’s side</string>
+    <string name="einlernen_ecken">Check corners</string>
+    <string name="einlernen_ecken_ok">Corners fit</string>
+    <string name="einlernen_geprueft">Starting position recognised</string>
+    <string name="einlernen_keine_grundstellung">No starting position recognised. Check the corners or take a new photo.</string>
+    <string name="einlernen_fehler">The photo could not be processed.</string>
+    <string name="einlernen_start">Teach</string>
+    <string name="einlernen_aktiv">Your board has been taught.</string>
+    <string name="einlernen_zuruecksetzen">Reset</string>
+    <string name="liz_fotomodell">Model for board photos</string>
+    <string name="liz_fotomodell_text">Trained on ChessReD (CC BY-NC-SA 4.0). Private use only.</string>
 </resources>

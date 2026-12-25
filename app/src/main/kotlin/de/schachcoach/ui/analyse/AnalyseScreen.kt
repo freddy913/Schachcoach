@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,7 +65,6 @@ import de.schachcoach.ui.brett.figurenAus
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /** So viel Platz muss unter dem Brett bleiben, damit es stehen bleibt. */
 private val MINDESTHOEHE_BEREICH = 260.dp
@@ -90,7 +90,8 @@ fun AnalyseInhalt(container: AppContainer, navigator: Navigator, vm: AnalyseView
     val alsDatei = pgnAlsDatei()
     var menue by rememberSaveable { mutableStateOf(false) }
     var speichern by rememberSaveable { mutableStateOf(false) }
-    val standardTitel = stringResource(R.string.titel_standard, DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.GERMANY).format(Date()))
+    val sprache = LocalConfiguration.current.locales[0]
+    val standardTitel = stringResource(R.string.titel_standard, DateFormat.getDateInstance(DateFormat.MEDIUM, sprache).format(Date()))
     val titel = z.titel.ifEmpty { standardTitel }
 
     BackHandler(enabled = z.matt != null) { vm.mattStopp() }
@@ -187,7 +188,8 @@ fun pfeile(z: AnalyseZustand): List<Brettpfeil> {
     z.hinweis?.let { h ->
         return listOf(Brettpfeil(feld(h.zugUci, 0), feld(h.zugUci, 2), PfeilArt.HINWEIS))
     }
-    val alt = gezeigtesFeedback(z)?.alternative ?: return emptyList()
+    // Nur am bewerteten Zug: in späteren Stellungen wäre der Pfeil eine falsche Empfehlung.
+    val alt = z.stand?.let { z.feedback[it.aktuellId] }?.alternative ?: return emptyList()
     return listOf(Brettpfeil(feld(alt.zugUci, 0), feld(alt.zugUci, 2), PfeilArt.ALTERNATIVE))
 }
 
@@ -250,9 +252,9 @@ private fun Bereich(container: AppContainer, vm: AnalyseViewModel, z: AnalyseZus
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Aktion(R.drawable.ic_weiter, stringResource(R.string.matt_zeigen), "matt_zeigen", onClick = vm::zeigeMatt)
-                Aktion(R.drawable.ic_hinweis, stringResource(R.string.hinweis), "hinweis_knopf", status?.zustand == de.schachcoach.core.schach.Spielzustand.LAEUFT, vm::hinweis)
+                Aktion(R.drawable.ic_hinweis, stringResource(R.string.hinweis), "hinweis_knopf", status?.zustand == de.schachcoach.core.schach.Spielzustand.LAEUFT && !z.engineDran, vm::hinweis)
                 if (z.engineSeite != null) {
-                    Aktion(R.drawable.ic_zurueck, stringResource(R.string.zuruecknehmen), "zuruecknehmen", stand.aktuell.elternId != null, vm::nimmZurueck)
+                    Aktion(R.drawable.ic_zurueck, stringResource(R.string.zuruecknehmen), "zuruecknehmen", z.kannZuruecknehmen, vm::nimmZurueck)
                     if (z.sucht != Suchart.ENGINEZUG && stand.aktuell.fen.fenSeite == z.engineSeite && status?.zustand == de.schachcoach.core.schach.Spielzustand.LAEUFT) {
                         Aktion(R.drawable.ic_weiter, stringResource(R.string.engine_ziehen), "engine_ziehen", onClick = vm::engineSollZiehen)
                     }

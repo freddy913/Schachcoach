@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.room.Room
+import de.schachcoach.bild.Einlerndienst
 import de.schachcoach.bild.Erkennungsdienst
 import de.schachcoach.bild.LiteRtErkennungsdienst
 import de.schachcoach.core.engine.BinaerStarter
@@ -14,6 +15,7 @@ import de.schachcoach.core.feedback.VorlagenTextquelle
 import de.schachcoach.daten.Datenbank
 import de.schachcoach.daten.EinstellungenSpeicher
 import de.schachcoach.daten.PartienRepository
+import de.schachcoach.daten.Sprachwahl
 import de.schachcoach.ui.feedbackTextIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +35,12 @@ class AppContainer(
     /** Bilderkennung; lädt OpenCV und Modell erst beim ersten Bild. In Tests ersetzbar. */
     var erkennung: Erkennungsdienst = LiteRtErkennungsdienst(context)
 
+    /** Dasselbe Objekt wie [erkennung], solange kein Test es ersetzt. */
+    var einlerner: Einlerndienst = erkennung as Einlerndienst
+
     /** Feedbacktexte aus den Android-Ressourcen. */
     val textquelle: Textquelle = VorlagenTextquelle { schluessel ->
-        feedbackTextIds[schluessel]?.let { context.getString(it) }
+        feedbackTextIds[schluessel]?.let { Sprachwahl.mit(context).getString(it) }
     }
 
     /** Überlebt Bildschirme, für Schreibvorgänge, die nicht abgebrochen werden dürfen. */
@@ -45,6 +50,7 @@ class AppContainer(
     val eingang = MutableStateFlow<List<Uri>>(emptyList())
 }
 
+// Die Sprachwahl sitzt in MainActivity; Texte außerhalb davon holen sie sich über Sprachwahl.mit().
 open class SchachApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
 }

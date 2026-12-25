@@ -52,3 +52,7 @@ python3 foto_messen.py einlernen modell/figuren_foto.tflite
 ```
 
 `kotlin/FotoKacheln.kt` ist die Gegenprobe der Ausschnittgeometrie mit Fotos in voller Auflösung.
+
+`messen_vision.py` prüft ein Modell auf den Screenshot-Testbildern von `vision`.
+`daten.py bauen3` / `bauen_rest` gehören zu einem verworfenen Versuch (siehe `../berichte/D.md`) und
+werden für das ausgelieferte Modell nicht gebraucht.

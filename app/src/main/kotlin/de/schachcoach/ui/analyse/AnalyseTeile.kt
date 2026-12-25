@@ -32,8 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +69,7 @@ fun wertungText(wertung: Wertung, amZug: Side): String = when (val w = ausWeissS
             w.cp < -40 -> R.string.urteil_schwarz
             else -> R.string.urteil_gleich
         }
-        stringResource(R.string.wertung_zahl, bauernZahl(w.cp), stringResource(urteil))
+        stringResource(R.string.wertung_zahl, bauernZahl(w.cp, LocalConfiguration.current.locales[0]), stringResource(urteil))
     }
     is Wertung.Matt ->
         if (w.in_ == 0) stringResource(R.string.wertung_matt_steht)
@@ -236,10 +238,11 @@ fun MattBereich(m: MattAnzeige, vm: AnalyseViewModel) {
     val e = m.ergebnis
     Card(Modifier.fillMaxWidth().testTag("matt"), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val abgebrochenLeer = e is MattErgebnis.KeinMatt && e.abgebrochen && m.folgen.isEmpty()
+            // Abgebrochen heißt nie „kein Matt“, auch wenn schon Teilvarianten da sind.
+            val abgebrochen = e is MattErgebnis.KeinMatt && e.abgebrochen
             val titel = when {
                 e == null -> stringResource(R.string.sucht_matt)
-                abgebrochenLeer -> stringResource(R.string.matt_abgebrochen)
+                abgebrochen -> stringResource(R.string.matt_abgebrochen)
                 e is MattErgebnis.SetztMatt -> stringResource(R.string.matt_setzt, seite, e.mattIn)
                 e is MattErgebnis.WirdMattgesetzt -> stringResource(R.string.matt_droht, seite, gegner, e.mattIn)
                 e is MattErgebnis.KeinMatt -> stringResource(R.string.matt_keins)
@@ -251,7 +254,7 @@ fun MattBereich(m: MattAnzeige, vm: AnalyseViewModel) {
                 modifier = Modifier.testTag("matt_titel"),
             )
             val folge = m.gewaehlt
-            if (e is MattErgebnis.KeinMatt && !abgebrochenLeer && folge?.wertung != null) {
+            if (e is MattErgebnis.KeinMatt && !abgebrochen && folge?.wertung != null) {
                 Text(stringResource(R.string.matt_beste_fortsetzung, wertungText(folge.wertung, amZug)))
             }
             if (folge != null) {
@@ -314,13 +317,15 @@ fun StaerkeWahl(staerke: Int, onStaerke: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val text = if (staerke >= Einstellungen.STAERKE_VOLL) stringResource(R.string.staerke_voll)
         else stringResource(R.string.staerke_stufe, staerke, Einstellungen.STAERKE_VOLL - 1)
-        OutlinedButton({ onStaerke((staerke - 1).coerceAtLeast(0)) }, Modifier.size(48.dp), enabled = staerke > 0, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-            Text("−", Modifier.semantics {})
+        val weniger = stringResource(R.string.staerke_weniger)
+        val mehr = stringResource(R.string.staerke_mehr)
+        OutlinedButton({ onStaerke((staerke - 1).coerceAtLeast(0)) }, Modifier.size(48.dp).semantics { contentDescription = weniger }, enabled = staerke > 0, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Text("−", Modifier.clearAndSetSemantics {})
         }
         Spacer(Modifier.width(8.dp))
         Text(text, Modifier.weight(1f).testTag("staerke"))
-        OutlinedButton({ onStaerke((staerke + 1).coerceAtMost(Einstellungen.STAERKE_VOLL)) }, Modifier.size(48.dp), enabled = staerke < Einstellungen.STAERKE_VOLL, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-            Text("+")
+        OutlinedButton({ onStaerke((staerke + 1).coerceAtMost(Einstellungen.STAERKE_VOLL)) }, Modifier.size(48.dp).semantics { contentDescription = mehr }, enabled = staerke < Einstellungen.STAERKE_VOLL, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Text("+", Modifier.clearAndSetSemantics {})
         }
     }
 }

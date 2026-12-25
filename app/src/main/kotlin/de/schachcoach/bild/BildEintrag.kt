@@ -5,6 +5,7 @@ import com.github.bhlangonijr.chesslib.Square
 import de.schachcoach.core.schach.FenErgebnis
 import de.schachcoach.core.schach.StellungsFehler
 import de.schachcoach.core.schach.Stellungsentwurf
+import de.schachcoach.vision.Art
 import de.schachcoach.vision.Erkennung
 import de.schachcoach.vision.Meldung
 import org.json.JSONArray
@@ -31,7 +32,13 @@ data class BildEintrag(
     val meldungen: Set<Meldung> = emptySet(),
     /** Drehung des Bildrasters in Grad; bei 180 steht Schwarz im Bild unten. */
     val drehung: Int = 0,
+    /** Vorgabe des Nutzers bzw. der Kamera: true Foto, false Screenshot, null automatisch. */
+    val foto: Boolean? = null,
+    /** Der Brettfinder hielt das Bild für ein Foto. */
+    val erkanntFoto: Boolean = false,
 ) {
+    val alsFoto: Boolean get() = foto ?: erkanntFoto
+
     val entwurf: Stellungsentwurf
         get() {
             val e = Stellungsentwurf.vonFen(fen) ?: Stellungsentwurf.leer()
@@ -89,6 +96,7 @@ data class BildEintrag(
             unsicher = e.unsichereFelder.map { feldAusIndex(it).ordinal }.toSet(),
             meldungen = e.meldungen,
             drehung = e.drehung,
+            erkanntFoto = e.art == Art.FOTO,
         )
     }
 
@@ -105,6 +113,7 @@ data class BildEintrag(
         .put("status", status.name).put("ecken", JSONArray(ecken.map { it.toDouble() }))
         .put("fen", fen).put("zugrecht", zugrecht ?: "").put("unsicher", JSONArray(unsicher.toList()))
         .put("meldungen", JSONArray(meldungen.map { it.name })).put("drehung", drehung)
+        .putOpt("foto", foto).put("erkanntFoto", erkanntFoto)
 
     companion object {
         const val LEER = "8/8/8/8/8/8/8/8 w - - 0 1"
@@ -122,6 +131,7 @@ data class BildEintrag(
                 zahlen("unsicher").let { a -> List(a.length()) { a.getInt(it) }.toSet() },
                 zahlen("meldungen").let { a -> List(a.length()) { Meldung.valueOf(a.getString(it)) }.toSet() },
                 o.getInt("drehung"),
+                if (o.has("foto")) o.getBoolean("foto") else null, o.optBoolean("erkanntFoto"),
             )
         }
     }

@@ -178,4 +178,7 @@
     <string name="liste_genauigkeit">Accuracy %1$d %%</string>
     <string name="import_titel">Import</string>
     <string name="import_ergebnis">Imported: %1$d, with errors: %2$d</string>
+    <string name="staerke_weniger">Lower strength</string>
+    <string name="staerke_mehr">Raise strength</string>
+    <string name="import_zu_gross">The file is larger than 2 MB and was not imported.</string>
 </resources>

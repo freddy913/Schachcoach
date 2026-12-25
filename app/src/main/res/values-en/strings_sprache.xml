@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="einst_sprache">Language</string>
+    <string name="sprache_deutsch">Deutsch</string>
+    <string name="sprache_englisch">English</string>
+</resources>

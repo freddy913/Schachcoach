@@ -38,6 +38,7 @@ private val LIZENZEN = listOf(
     Lizenz(R.string.liz_opencv, R.string.liz_opencv_text, "apache-2.0.txt"),
     Lizenz(R.string.liz_litert, R.string.liz_litert_text, "apache-2.0.txt"),
     Lizenz(R.string.liz_androidx, R.string.liz_androidx_text, "apache-2.0.txt"),
+    Lizenz(R.string.liz_fotomodell, R.string.liz_fotomodell_text, "cc-by-nc-sa-4.0.txt"),
 )
 
 /** Alle Lizenztexte liegen in der App und sind ohne Netz lesbar. */
