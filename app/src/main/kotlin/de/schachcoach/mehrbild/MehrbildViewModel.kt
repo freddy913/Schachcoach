@@ -46,6 +46,11 @@ data class MehrbildZustand(
     val ecken: Boolean = false,
     /** Datensatz der gespeicherten Partie, solange sich nichts geändert hat. */
     val partieId: Long? = null,
+    /** Zuletzt gespeicherter Datensatz und sein PGN, damit erneutes Speichern kein Doppel anlegt. */
+    val merkId: Long? = null,
+    val merkPgn: String? = null,
+    /** Bilder, die wegen der Obergrenze nicht übernommen wurden. */
+    val zuViele: Int = 0,
 ) {
     fun eintrag(id: Int) = eintraege.firstOrNull { it.id == id }
     val offen: Int get() = eintraege.count { it.status == Bildstatus.OFFEN }
@@ -70,6 +75,7 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
     private var rechnen: Job? = null
     private var angehalten = false
     private var speichert = false
+    private var naechsteId = 1
 
     init {
         sitzung.lade()?.let(::stelleWiederHer)
@@ -92,22 +98,22 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             if (ersetzen) {
                 rechnen?.cancel()
                 _zustand.value = MehrbildZustand()
+                naechsteId = 1
                 sitzung.raeumeAuf(emptyList())
             }
-            _zustand.update { it.copy(laedt = true, unlesbar = 0, bearbeitet = null) }
-            var id = (_zustand.value.eintraege.maxOfOrNull { it.id } ?: 0) + 1
+            _zustand.update { it.copy(laedt = true, unlesbar = 0, zuViele = 0, bearbeitet = null) }
             val platz = MAX_BILDER - _zustand.value.eintraege.size
             val neue = mutableListOf<BildEintrag>()
             var unlesbar = 0
             for (uri in uris.take(maxOf(0, platz))) {
                 val datei = withContext(Dispatchers.IO) { Bildspeicher.importiere(container.context, uri, sitzung.ordner) }
                 if (uri.scheme == "file") uri.path?.let { java.io.File(it).delete() }
-                if (datei == null) unlesbar++ else neue += BildEintrag(id++, datei.name, datei.breite, datei.hoehe, foto = true.takeIf { kamera })
+                if (datei == null) unlesbar++ else neue += BildEintrag(naechsteId++, datei.name, datei.breite, datei.hoehe, foto = true.takeIf { kamera })
             }
             _zustand.update { z ->
                 val stelle = nach?.let { n -> z.eintraege.indexOfFirst { it.id == n } }?.takeIf { it >= 0 }
                 val alle = z.eintraege.toMutableList().apply { addAll(stelle?.plus(1) ?: size, neue) }
-                z.copy(eintraege = alle, laedt = false, unlesbar = unlesbar, partieId = null)
+                z.copy(eintraege = alle, laedt = false, unlesbar = unlesbar, zuViele = maxOf(0, uris.size - maxOf(0, platz)), partieId = null)
             }
             sichere()
             lies()
@@ -128,7 +134,8 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             _zustand.update { it.copy(erkennt = fertig to gesamt) }
             val neu = erkenneEintrag(container.erkennung, sitzung, e)
             kotlin.coroutines.coroutineContext.ensureActive()
-            ersetze(neu)
+            // Inzwischen von Hand gefüllte Bilder behalten die Handarbeit.
+            if (_zustand.value.eintrag(e.id)?.status == Bildstatus.OFFEN) ersetze(neu)
             fertig++
         }
         _zustand.update { it.copy(erkennt = null) }
@@ -207,7 +214,8 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
         val alt = z.bearbeitet?.let(z::eintrag) ?: return
         var neu = f(alt)
         // Wer ein nicht lesbares Bild von Hand füllt, will es verwenden.
-        if (neu.fen != alt.fen && neu.status != Bildstatus.OFFEN) neu = neu.copy(status = Bildstatus.FERTIG)
+        if (neu.fen != alt.fen) neu = neu.copy(status = Bildstatus.FERTIG)
+        if (neu.korrigiertGegenueber(alt)) neu = neu.copy(korrigiert = true)
         ersetze(neu)
     }
 
@@ -228,8 +236,8 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
         val z = _zustand.value
         val e = z.bearbeitet?.let(z::eintrag) ?: return
         if (e.alsFoto == foto && e.status == Bildstatus.FERTIG) return
+        // Erst das Ergebnis ersetzt den Eintrag; bei Abbruch bleibt der alte.
         val neu = e.copy(foto = foto)
-        ersetze(neu)
         lesen?.cancel()
         lesen = viewModelScope.launch {
             _zustand.update { it.copy(laedt = true) }
@@ -237,6 +245,13 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             ersetze(erkenneEintrag(container.erkennung, sitzung, neu, ecken))
             _zustand.update { it.copy(laedt = false) }
         }
+    }
+
+    /** Die Reihenfolge von Hand verwerfen und wieder sortieren lassen. */
+    fun automatischSortieren() {
+        _zustand.update { it.copy(manuell = false, partieId = null) }
+        sichere()
+        rechneNeu()
     }
 
     /** Speichert die vollständige Partie einmal und liefert ihre ID. */
@@ -248,8 +263,13 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
         speichert = true
         viewModelScope.launch {
             val pgn = withContext(Dispatchers.Default) { Pgn.export(partie) }
-            val id = container.partien.fuegeGespeicherteEin(titel, pgn)
-            _zustand.update { it.copy(partieId = id) }
+            val alt = z.merkId?.let { container.partien.lade(it) }
+            val id = when {
+                alt == null || alt.pgn != z.merkPgn -> container.partien.fuegeGespeicherteEin(titel, pgn)
+                alt.pgn == pgn -> alt.id
+                else -> alt.id.also { container.partien.sichere(it, pgn, "", alt.engineSeite, alt.gedreht) }
+            }
+            _zustand.update { it.copy(partieId = id, merkId = id, merkPgn = pgn) }
             sichere()
             speichert = false
             danach(id)
@@ -281,7 +301,17 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
                 )
             }
             _zustand.update { it.copy(ergebnis = ergebnis, folge = ergebnis.stellungen.map { s -> s.bildIds }, rechnet = false) }
+            if (_zustand.value.offen == 0 && !angehalten) bereinige(ergebnis)
         }
+    }
+
+    /** Zugwahlen verwerfen, die zu keinem Übergang mehr passen; der Hinweis endet mit der nächsten Rechnung. */
+    private fun bereinige(e: Ergebnis) {
+        val paare = e.uebergaenge.map { it.paar }.toSet() - e.ignorierteAuswahl.toSet()
+        val alt = _zustand.value.auswahl
+        if (alt.keys.all { it in paare }) return
+        _zustand.update { it.copy(auswahl = alt.filterKeys { p -> p in paare }) }
+        sichere()
     }
 
     private fun sichere() {
@@ -294,6 +324,7 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
         sitzung.sichere(
             JSONObject().put("bilder", JSONArray(z.eintraege.map { it.json() })).put("manuell", z.manuell)
                 .put("auswahl", auswahl).put("partie", z.partieId ?: -1L).put("angehalten", angehalten)
+                .put("naechsteId", naechsteId).put("merkId", z.merkId ?: -1L).putOpt("merkPgn", z.merkPgn)
         )
     }
 
@@ -307,8 +338,9 @@ class MehrbildViewModel(private val container: AppContainer, private val handle:
             Paar(w.getInt("von"), w.getInt("nach")) to List(uci.length()) { uci.getString(it) }
         }
         angehalten = o.optBoolean("angehalten")
+        naechsteId = maxOf(o.optInt("naechsteId", 1), (eintraege.maxOfOrNull { it.id } ?: 0) + 1)
         _zustand.value = MehrbildZustand(
-            eintraege, manuell = o.getBoolean("manuell"), auswahl = auswahl,
+            eintraege, merkId = o.optLong("merkId", -1L).takeIf { it >= 0 }, merkPgn = o.optString("merkPgn").ifEmpty { null }, manuell = o.getBoolean("manuell"), auswahl = auswahl,
             partieId = o.getLong("partie").takeIf { it >= 0 },
         )
     }

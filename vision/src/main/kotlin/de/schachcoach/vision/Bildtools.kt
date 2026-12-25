@@ -12,12 +12,17 @@ import org.opencv.imgproc.Imgproc
 object Bildtools {
     fun nachRgb(bild: Mat): Mat {
         require(!bild.empty()) { "leeres Bild" }
+        // 16-Bit-Bilder u. ae. zuerst auf 8 Bit bringen
+        val acht = Mat()
+        if (bild.depth() == CvType.CV_8U) bild.copyTo(acht)
+        else bild.convertTo(acht, CvType.CV_8U, if (bild.depth() == CvType.CV_16U) 1.0 / 257 else 1.0)
         val aus = Mat()
-        when (bild.channels()) {
-            4 -> Imgproc.cvtColor(bild, aus, Imgproc.COLOR_RGBA2RGB)
-            1 -> Imgproc.cvtColor(bild, aus, Imgproc.COLOR_GRAY2RGB)
-            else -> bild.copyTo(aus)
+        when (acht.channels()) {
+            4 -> Imgproc.cvtColor(acht, aus, Imgproc.COLOR_RGBA2RGB)
+            1 -> Imgproc.cvtColor(acht, aus, Imgproc.COLOR_GRAY2RGB)
+            else -> acht.copyTo(aus)
         }
+        acht.release()
         return aus
     }
 
@@ -25,7 +30,14 @@ object Bildtools {
     fun verkleinere(rgb: Mat, maxKante: Int): Pair<Mat, Double> {
         val k = minOf(1.0, maxKante.toDouble() / maxOf(rgb.width(), rgb.height()))
         val aus = Mat()
-        if (k < 1.0) Imgproc.resize(rgb, aus, Size(), k, k, Imgproc.INTER_AREA) else rgb.copyTo(aus)
+        when {
+            k >= 1.0 -> rgb.copyTo(aus)
+            // extrem schmale Bilder: jede Kante mindestens 1 px
+            minOf(rgb.width(), rgb.height()) * k < 1.0 -> Imgproc.resize(
+                rgb, aus, Size(maxOf(1.0, rgb.width() * k), maxOf(1.0, rgb.height() * k)), 0.0, 0.0, Imgproc.INTER_AREA,
+            )
+            else -> Imgproc.resize(rgb, aus, Size(), k, k, Imgproc.INTER_AREA)
+        }
         return aus to k
     }
 

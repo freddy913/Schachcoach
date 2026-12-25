@@ -1,5 +1,7 @@
 package de.schachcoach
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.assertTextContains
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
@@ -96,6 +99,7 @@ class BildOberflaechenTest {
         container.einstellungen.aendere { it.copy(darstellung = if (art.dunkel) Darstellung.DUNKEL else Darstellung.HELL) }
         regel.setContent {
             nav = rememberNavController()
+            ansicht = LocalView.current
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, art.schrift),
                 LocalActivityResultRegistryOwner provides registry,
@@ -103,6 +107,8 @@ class BildOberflaechenTest {
         }
         regel.waitForIdle()
     }
+
+    private lateinit var ansicht: android.view.View
 
     private fun oeffne(route: String) = regel.runOnUiThread { nav.navigate(route) }
 
@@ -200,6 +206,65 @@ class BildOberflaechenTest {
     @Test fun einstellungenHell() = sprachwahl(Art.HELL)
     @Test fun einstellungenGross() = sprachwahl(Art.GROSS)
 
+    @Test fun lizenzenNennenDieTrainingssaetze() {
+        starte(Art.HELL)
+        oeffne("lizenzen")
+        bis("lizenz_0")
+        regel.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("lizenz_7"))
+        regel.onNodeWithTag("lizenz_6").assertTextContains("nicht kommerzielle", substring = true)
+        regel.onNodeWithTag("lizenz_7").assertTextContains("neverRare", substring = true).assertTextContains("James Faure", substring = true)
+        foto("f_hell_12_lizenzen")
+    }
+
+    private fun imStapel(ziel: String) = nav.currentBackStack.value.count { it.destination.route == ziel }
+
+    /** F2: Ein zweites geteiltes Bild führt zum vorhandenen Bildschirm zurück. */
+    @Test fun f02TeilenOeffnetKeinenZweitenBildschirm() {
+        starte()
+        erkennung.gib(ITALIENISCH, ITALIENISCH)
+        container.eingang.value = listOf(testBild())
+        bis("zugrecht_w")
+        regel.runOnUiThread { nav.navigate("einstellungen") }
+        regel.waitForIdle()
+        container.eingang.value = listOf(testBild())
+        warte("zweites Bild") { regel.waitForIdle(); container.eingang.value.isEmpty() && erkennung.aufrufe == 2 }
+        regel.waitForIdle()
+        assertEquals(1, imStapel("bild"))
+    }
+
+    /** F2: Vor dem Ersetzen einer angefangenen Partie wird gefragt. */
+    @Test fun f02GeteilteBilderErsetzenNurNachRueckfrage() {
+        starte()
+        erkennung.gib(ITALIENISCH, ITALIENISCH)
+        container.eingang.value = List(2) { testBild() }
+        bis("uebersicht")
+        container.eingang.value = List(2) { testBild() }
+        bis("ersetzen")
+        assertEquals(2, erkennung.aufrufe)
+        regel.onNodeWithTag("ersetzen_nein").performClick()
+        regel.waitForIdle()
+        assertEquals(emptyList(), container.eingang.value)
+        assertEquals(2, erkennung.aufrufe)
+        erkennung.gib(ITALIENISCH, ITALIENISCH)
+        container.eingang.value = List(2) { testBild() }
+        bis("ersetzen")
+        tippe("ersetzen")
+        warte("neue Partie") { regel.waitForIdle(); erkennung.aufrufe == 4 }
+        assertEquals(1, imStapel("mehrbild"))
+    }
+
+    /** F19: Die Beschriftung sagt, dass alle gleichen Bilder entfernt werden. */
+    @Test fun f19EntfernenNenntDieAnzahl() {
+        starte()
+        val q = stellungen("e2e4")
+        erkennung.gib(q[0], q[0], q[1])
+        oeffne("mehrbild")
+        auswahl = List(3) { testBild() }
+        tippe("galerie")
+        bis("entfernen_0")
+        regel.onNodeWithTag("entfernen_0", useUnmergedTree = false).assertTextContains("Alle 2 entfernen")
+    }
+
     @Test fun einlernenHell() = einlernen(Art.HELL)
     @Test fun einlernenDunkel() = einlernen(Art.DUNKEL)
     @Test fun einlernenQuer() = einlernen(Art.QUER)
@@ -251,13 +316,18 @@ class BildOberflaechenTest {
         starte(art)
         val s = "f_" + art.name.lowercase()
         val q = stellungen("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "b1c3", "g8f6", "d2d3", "d7d6")
-        erkennung.gib(q[0], q[1], q[3], q[10])
+        erkennung.vorrat += erkennung(q[0], meldungen = setOf(Meldung.AUSRICHTUNG_UNSICHER))
+        erkennung.vorrat += erkennung(q[1], meldungen = setOf(Meldung.UNSICHER))
+        erkennung.gib(q[3], q[10])
         oeffne("mehrbild")
         bis("galerie")
         foto("${s}_4_mehrbild_leer")
         auswahl = List(4) { testBild() }
         tippe("galerie")
         bis("waehlen")
+        // V5: Die Karte nennt unsichere Ausrichtung samt Grund.
+        regel.onNodeWithTag("uebersicht").performScrollToNode(hasTestTag("stellung_0"))
+        regel.onNodeWithTag("ausrichtung_0", useUnmergedTree = true).assertExists()
         foto("${s}_5_mehrbild")
         regel.onNodeWithTag("uebersicht").performScrollToNode(hasTestTag("speichern"))
         foto("${s}_5_mehrbild_unten")
@@ -265,6 +335,9 @@ class BildOberflaechenTest {
         tippe("waehlen")
         bis("kandidat_ok")
         foto("${s}_6_zugwahl")
+        // F20: Erst eine angetippte Wahl lässt sich übernehmen.
+        regel.onNodeWithTag("kandidat_ok").assertIsNotEnabled()
+        regel.onNodeWithTag("kandidat_0").performScrollTo().performClick()
         tippe("kandidat_ok")
         regel.waitUntil(15_000) { !da("waehlen") }
         regel.onNodeWithTag("uebersicht").performScrollToNode(hasTestTag("korrigieren_0"))
@@ -339,6 +412,7 @@ class BildOberflaechenTest {
         tippe("farbe_BEIDE")
         bis("fortschritt")
         foto("f_hell_9_laeuft")
+        assertEquals(true, ansicht.keepScreenOn, "F1: Bildschirm bleibt während der Auswertung an")
         engine.haengt = false
         tippe("abbrechen")
         bis("neu_starten")

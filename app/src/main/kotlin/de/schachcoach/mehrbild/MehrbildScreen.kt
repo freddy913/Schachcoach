@@ -63,6 +63,8 @@ import de.schachcoach.R
 import de.schachcoach.bild.BildEintrag
 import de.schachcoach.bild.Bildstatus
 import de.schachcoach.bild.EckenAnsicht
+import de.schachcoach.bild.MAX_BILDER
+import de.schachcoach.vision.Meldung
 import de.schachcoach.bild.Fortschritt
 import de.schachcoach.bild.KameraHinweis
 import de.schachcoach.bild.KorrekturAnsicht
@@ -97,7 +99,8 @@ fun MehrbildScreen(container: AppContainer, navigator: Navigator, vm: MehrbildVi
     }
     val eingang by container.eingang.collectAsState()
     LaunchedEffect(eingang) {
-        if (eingang.size > 1) {
+        // Gibt es schon eine angefangene Partie, fragt der Dialog unten.
+        if (eingang.size > 1 && vm.zustand.value.eintraege.isEmpty()) {
             vm.nimm(eingang, ersetzen = true)
             container.eingang.value = emptyList()
         }
@@ -157,6 +160,25 @@ fun MehrbildScreen(container: AppContainer, navigator: Navigator, vm: MehrbildVi
                 kameraVerweigert = quellen.kameraVerweigert,
             )
         }
+    }
+
+    if (eingang.size > 1 && zustand.eintraege.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { container.eingang.value = emptyList() },
+            title = { Text(stringResource(R.string.mehrbild_ersetzen_titel)) },
+            text = { Text(stringResource(R.string.mehrbild_verwerfen)) },
+            confirmButton = {
+                TextButton({
+                    vm.nimm(eingang, ersetzen = true)
+                    container.eingang.value = emptyList()
+                }, Modifier.testTag("ersetzen")) { Text(stringResource(R.string.mehrbild_ersetzen)) }
+            },
+            dismissButton = {
+                TextButton({ container.eingang.value = emptyList() }, Modifier.testTag("ersetzen_nein")) {
+                    Text(stringResource(R.string.abbrechen))
+                }
+            },
+        )
     }
 
     if (neuFragen) {
@@ -229,6 +251,14 @@ private fun Uebersicht(
         item(key = "hinweise") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (z.unlesbar > 0) Unlesbar(z.unlesbar)
+                if (z.zuViele > 0) {
+                    Hinweis(pluralStringResource(R.plurals.mehrbild_zu_viele, z.zuViele, z.zuViele, MAX_BILDER), "zu_viele")
+                }
+                if (z.manuell) {
+                    OutlinedButton(vm::automatischSortieren, Modifier.testTag("sortieren")) {
+                        Text(stringResource(R.string.mehrbild_sortieren))
+                    }
+                }
                 if (z.rechnet) Text(stringResource(R.string.mehrbild_rechnet), style = MaterialTheme.typography.bodyMedium)
                 if (ergebnis != null) {
                     if (ergebnis.umsortiert) Hinweis(stringResource(R.string.mehrbild_umsortiert), "umsortiert")
@@ -344,9 +374,16 @@ private fun Stellungskarte(
                     val zusatz = buildList {
                         if (gruppe.size > 1) add(pluralStringResource(R.plurals.mehrbild_gleiche, gruppe.size, gruppe.size))
                         if (eintrag.unsicher.isNotEmpty()) add(stringResource(R.string.mehrbild_pruefen))
+                        else if (Meldung.UNSICHER in eintrag.meldungen) add(stringResource(R.string.meldung_unsicher))
                     }
                     if (zusatz.isNotEmpty()) {
                         Text(zusatz.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    }
+                    if (Meldung.AUSRICHTUNG_UNSICHER in eintrag.meldungen) {
+                        Text(
+                            stringResource(R.string.meldung_ausrichtung), Modifier.testTag("ausrichtung_$index"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 }
                 IconKnopf(R.drawable.ic_bild_hoch, stringResource(R.string.mehrbild_hoch, index + 1), Modifier.testTag("hoch_$index"), index > 0) {
@@ -363,7 +400,10 @@ private fun Stellungskarte(
                         Text(stringResource(R.string.mehrbild_korrigieren))
                     }
                     TextButton({ vm.entferne(gruppe) }, Modifier.testTag("entfernen_$index")) {
-                        Text(stringResource(R.string.mehrbild_entfernen))
+                        Text(
+                            if (gruppe.size > 1) stringResource(R.string.mehrbild_entfernen_alle, gruppe.size)
+                            else stringResource(R.string.mehrbild_entfernen),
+                        )
                     }
                 }
             }
@@ -452,8 +492,9 @@ private fun Zugwahl(
     onZu: () -> Unit,
     onWahl: (Kandidat) -> Unit,
 ) {
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    val k = kandidaten[index.coerceIn(0, kandidaten.lastIndex)]
+    // Bei mehreren Möglichkeiten zählt erst eine angetippte Wahl.
+    var index by rememberSaveable { mutableIntStateOf(if (kandidaten.size > 1) -1 else 0) }
+    val k = kandidaten.getOrNull(index)
     AlertDialog(
         onDismissRequest = onZu,
         title = { Text(stringResource(R.string.mehrbild_waehlen)) },
@@ -462,8 +503,8 @@ private fun Zugwahl(
                 Schachbrett(
                     von?.platzierung.orEmpty(), Modifier.widthIn(max = 280.dp).fillMaxWidth(),
                     gedreht = von?.drehung == 180,
-                    pfeile = k.zuege.mapIndexed { i, zug ->
-                        Brettpfeil(zug.from, zug.to, if (i == 0) PfeilArt.HAUPT else PfeilArt.FOLGE, (i + 1).takeIf { k.zuege.size > 1 })
+                    pfeile = k?.zuege.orEmpty().mapIndexed { i, zug ->
+                        Brettpfeil(zug.from, zug.to, if (i == 0) PfeilArt.HAUPT else PfeilArt.FOLGE, (i + 1).takeIf { k!!.zuege.size > 1 })
                     },
                 )
                 if (gekuerzt) Text(stringResource(R.string.mehrbild_gekuerzt), style = MaterialTheme.typography.bodySmall)
@@ -475,7 +516,7 @@ private fun Zugwahl(
             }
         },
         confirmButton = {
-            TextButton({ onWahl(k) }, Modifier.testTag("kandidat_ok")) { Text(stringResource(R.string.uebernehmen)) }
+            TextButton({ k?.let(onWahl) }, Modifier.testTag("kandidat_ok"), enabled = k != null) { Text(stringResource(R.string.uebernehmen)) }
         },
         dismissButton = { TextButton(onZu) { Text(stringResource(R.string.abbrechen)) } },
     )
@@ -492,7 +533,7 @@ private fun Abschluss(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val alsDatei = pgnAlsDatei()
-    val titel = stringResource(R.string.mehrbild_titel, DateFormat.getDateInstance().format(Date()))
+    val titel = stringResource(R.string.mehrbild_titel, DateFormat.getDateInstance(DateFormat.MEDIUM, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(Date()))
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onErgaenzen, Modifier.testTag("hinzufuegen")) { Text(stringResource(R.string.mehrbild_hinzufuegen)) }

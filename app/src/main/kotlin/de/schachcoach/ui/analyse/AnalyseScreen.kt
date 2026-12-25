@@ -250,7 +250,7 @@ private fun Bereich(container: AppContainer, vm: AnalyseViewModel, z: AnalyseZus
         if (m != null) {
             MattBereich(m, vm)
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Aktion(R.drawable.ic_weiter, stringResource(R.string.matt_zeigen), "matt_zeigen", onClick = vm::zeigeMatt)
                 Aktion(R.drawable.ic_hinweis, stringResource(R.string.hinweis), "hinweis_knopf", status?.zustand == de.schachcoach.core.schach.Spielzustand.LAEUFT && !z.engineDran, vm::hinweis)
                 if (z.engineSeite != null) {
@@ -264,7 +264,7 @@ private fun Bereich(container: AppContainer, vm: AnalyseViewModel, z: AnalyseZus
             gezeigtesFeedback(z)?.let { FeedbackKarte(it, container.textquelle) }
         }
         if (!stand.istHauptvariante(stand.aktuellId)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(vm::zurHauptvariante, Modifier.testTag("hauptvariante")) { Text(stringResource(R.string.zur_hauptvariante)) }
                 OutlinedButton(vm::befoerdere, Modifier.testTag("befoerdern")) { Text(stringResource(R.string.befoerdern)) }
                 OutlinedButton(vm::loesche, Modifier.testTag("variante_loeschen")) { Text(stringResource(R.string.variante_loeschen)) }

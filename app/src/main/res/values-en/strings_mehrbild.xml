@@ -58,4 +58,12 @@
     <string name="mehrbild_pgn_teilen">Share PGN</string>
     <string name="mehrbild_pgn_datei">PGN as file</string>
     <string name="mehrbild_titel">Game from pictures, %s</string>
+    <string name="mehrbild_ersetzen_titel">Replace the game?</string>
+    <string name="mehrbild_ersetzen">Replace</string>
+    <string name="mehrbild_sortieren">Sort automatically</string>
+    <string name="mehrbild_entfernen_alle">Remove all %d</string>
+    <plurals name="mehrbild_zu_viele">
+        <item quantity="one">%1$d picture was not added. A game holds at most %2$d pictures.</item>
+        <item quantity="other">%1$d pictures were not added. A game holds at most %2$d pictures.</item>
+    </plurals>
 </resources>

@@ -48,3 +48,10 @@ Durch Tests gefunden und behoben: Der Editor las nach dem ersten Zug einen veral
 - Die Stärke 0–20 ist Skill Level, keine Elo-Angabe.
 - Auf englischen Geräten ist die Oberfläche englisch, das Feedback deutsch.
 - `LIZENZEN.md`: Lizenzen der Trainings- und Testfigurensätze (Arbeiter C/D) noch nachzutragen.
+
+## Letzte Korrekturrunde (F3, F4, Reste von E14, E17, E22)
+- F3: Die ganze gezeigte Folge wird nur noch zur Linie, wenn beide Seiten selbst ziehen, noch kein Zug da war und sie ein Matt zeigt; sonst bleibt der gespielte Zug Hauptlinie und der Rest Nebenvariante. „Ab hier“ und „Hinweis“ übernehmen nur das Gezeigte.
+- F4/E14: `Navigator.partie` ersetzt eine vorhandene Analyse; alle übrigen eigenen Ziele sind `launchSingleTop` (`bild`/`mehrbild` gehören zu F2). Folge: Wer aus einer Analyse in den Editor geht und neu analysiert, kommt mit „Zurück“ nicht mehr zur alten Analyse (sie ist als Entwurf in der Datenbank).
+- E17: Die Suche findet Züge auch in deutscher Notation. E22/F17: Datum im Titel aus mehreren Bildern folgt der App-Sprache.
+- Tests `KorrekturFAnalyseTest` (4), `KorrekturFNavigationTest` (1), `KorrekturFDatumTest` (1): vorher alle 6 rot, jetzt grün.
+- Gesamtlauf 25.12., 23:18: `assembleDebug` ok, Lint 0 errors/19 warnings, 150 Tests, davon 12 rot: die 10 in `KorrekturFBildTest` und 2 `f02…` in `BildOberflaechenTest`, an denen Arbeiter F gerade noch arbeitet. Der Abschlusslauf nach F steht aus.

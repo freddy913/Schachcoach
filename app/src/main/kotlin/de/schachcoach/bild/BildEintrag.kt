@@ -36,6 +36,8 @@ data class BildEintrag(
     val foto: Boolean? = null,
     /** Der Brettfinder hielt das Bild für ein Foto. */
     val erkanntFoto: Boolean = false,
+    /** Seit der letzten Erkennung von Hand geändert. */
+    val korrigiert: Boolean = false,
 ) {
     val alsFoto: Boolean get() = foto ?: erkanntFoto
 
@@ -53,7 +55,16 @@ data class BildEintrag(
 
     fun eckpunkte(): List<Point> = ecken.chunked(2).map { Point(it[0].toDouble(), it[1].toDouble()) }
 
-    fun mitEntwurf(e: Stellungsentwurf) = copy(fen = e.toFen())
+    /** Rochaderechte, die erst durch diese Änderung möglich werden, kommen dazu; abgewählte bleiben aus. */
+    fun mitEntwurf(e: Stellungsentwurf): BildEintrag {
+        val neue = e.moeglicheRochaden() - entwurf.moeglicheRochaden()
+        return copy(fen = neue.fold(e) { stand, recht -> stand.mitRochade(recht, true) }.toFen())
+    }
+
+    /** Hat der Nutzer gegenüber [alt] etwas geändert, das neues Lesen verwerfen würde? Zugrecht bleibt erhalten. */
+    fun korrigiertGegenueber(alt: BildEintrag): Boolean =
+        fen.split(' ').filterIndexed { i, _ -> i != 1 } != alt.fen.split(' ').filterIndexed { i, _ -> i != 1 } ||
+            drehung != alt.drehung || unsicher != alt.unsicher
 
     fun mitZugrecht(seite: Side) =
         copy(zugrecht = if (seite == Side.WHITE) "w" else "b", fen = entwurf.mitZugrecht(seite).toFen())
@@ -86,11 +97,12 @@ data class BildEintrag(
         val gefunden = e.fen
         if (gefunden == null) {
             return copy(status = Bildstatus.KEIN_BRETT, ecken = vorgabeEcken(), fen = LEER, unsicher = emptySet(),
-                meldungen = e.meldungen, drehung = 0)
+                meldungen = e.meldungen, drehung = 0, korrigiert = false)
         }
         val entwurf = Stellungsentwurf.vonFen(gefunden)!!.rochadeAusGrundstellung()
         return copy(
             status = Bildstatus.FERTIG,
+            korrigiert = false,
             ecken = e.ecken.flatMap { listOf(it.x.toFloat(), it.y.toFloat()) },
             fen = (if (zugrecht == "b") entwurf.mitZugrecht(Side.BLACK) else entwurf).toFen(),
             unsicher = e.unsichereFelder.map { feldAusIndex(it).ordinal }.toSet(),
@@ -113,7 +125,7 @@ data class BildEintrag(
         .put("status", status.name).put("ecken", JSONArray(ecken.map { it.toDouble() }))
         .put("fen", fen).put("zugrecht", zugrecht ?: "").put("unsicher", JSONArray(unsicher.toList()))
         .put("meldungen", JSONArray(meldungen.map { it.name })).put("drehung", drehung)
-        .putOpt("foto", foto).put("erkanntFoto", erkanntFoto)
+        .putOpt("foto", foto).put("erkanntFoto", erkanntFoto).put("korrigiert", korrigiert)
 
     companion object {
         const val LEER = "8/8/8/8/8/8/8/8 w - - 0 1"
@@ -125,13 +137,16 @@ data class BildEintrag(
             fun zahlen(name: String) = o.getJSONArray(name)
             return BildEintrag(
                 o.getInt("id"), o.getString("datei"), o.getInt("breite"), o.getInt("hoehe"),
-                Bildstatus.valueOf(o.getString("status")),
+                // Unbekannte Namen (anderer App-Stand) dürfen nicht abstürzen; das Bild wird dann neu gelesen.
+                Bildstatus.entries.firstOrNull { it.name == o.getString("status") } ?: Bildstatus.OFFEN,
                 zahlen("ecken").let { a -> List(a.length()) { a.getDouble(it).toFloat() } },
                 o.getString("fen"), o.getString("zugrecht").ifEmpty { null },
                 zahlen("unsicher").let { a -> List(a.length()) { a.getInt(it) }.toSet() },
-                zahlen("meldungen").let { a -> List(a.length()) { Meldung.valueOf(a.getString(it)) }.toSet() },
+                zahlen("meldungen").let { a ->
+                    List(a.length()) { a.getString(it) }.mapNotNull { n -> Meldung.entries.firstOrNull { it.name == n } }.toSet()
+                },
                 o.getInt("drehung"),
-                if (o.has("foto")) o.getBoolean("foto") else null, o.optBoolean("erkanntFoto"),
+                if (o.has("foto")) o.getBoolean("foto") else null, o.optBoolean("erkanntFoto"), o.optBoolean("korrigiert"),
             )
         }
     }

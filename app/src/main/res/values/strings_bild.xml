@@ -24,7 +24,7 @@
     <string name="korrektur_zugrecht_fehlt">Wähle, wer am Zug ist.</string>
     <string name="zug_weiss">Weiß am Zug</string>
     <string name="zug_schwarz">Schwarz am Zug</string>
-    <string name="meldung_kein_brett">Kein Brett gefunden. Setz die vier Ecken von Hand.</string>
+    <string name="meldung_kein_brett">Kein Brett gefunden. Ist das Brett vollständig im Bild? Sonst zuschneiden oder Ecken setzen.</string>
     <string name="meldung_fehler">Die Erkennung ist nicht gelaufen. Passe die Ecken an oder setz die Figuren selbst.</string>
     <string name="meldung_unsicher">Die Erkennung ist unsicher. Vergleiche das Brett mit dem Bild.</string>
     <string name="meldung_ausrichtung">Prüfe, wo a1 liegt. Falls falsch: „Drehen“.</string>
@@ -47,5 +47,11 @@
     <string name="einlernen_aktiv">Dein Brett ist eingelernt.</string>
     <string name="einlernen_zuruecksetzen">Zurücksetzen</string>
     <string name="liz_fotomodell">Modell für Brettfotos</string>
-    <string name="liz_fotomodell_text">Trainiert mit ChessReD (CC BY-NC-SA 4.0). Nur für private Nutzung.</string>
+    <string name="liz_fotomodell_text">Trainiert mit ChessReD2K von A. Masouris und J. van Gemert, TU Delft (CC BY-NC-SA 4.0). Nur private, nicht kommerzielle Nutzung. Vor jeder Weitergabe der App das Modell entfernen oder neu trainieren.</string>
+    <string name="liz_saetze">Figurensätze für das Training</string>
+    <string name="liz_saetze_text">„kiwen-suwi“ von neverRare (github.com/neverRare) und „Firi“ von James Faure (github.com/jfaure/Firi-pieceset), CC BY 4.0 (creativecommons.org/licenses/by/4.0/). Für das Training gerendert und verändert.</string>
+    <string name="ecken_ungueltig">Ecken passen nicht: Die vier Punkte müssen ein Viereck um das Brett bilden.</string>
+    <string name="korrektur_neu_lesen_titel">Neu lesen?</string>
+    <string name="korrektur_neu_lesen">Deine Korrekturen an diesem Bild gehen dabei verloren.</string>
+    <string name="korrektur_neu_lesen_ja">Neu lesen</string>
 </resources>

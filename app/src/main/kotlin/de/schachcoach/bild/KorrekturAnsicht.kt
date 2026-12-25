@@ -1,5 +1,11 @@
 package de.schachcoach.bild
 
+import de.schachcoach.core.schach.StellungsFehler
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,6 +60,21 @@ fun KorrekturAnsicht(
     modifier: Modifier = Modifier,
     onEinlernen: (() -> Unit)? = null,
 ) {
+    // Neu lesen verwirft Korrekturen; dann wird erst gefragt.
+    var umschalten by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    umschalten?.let { foto ->
+        AlertDialog(
+            onDismissRequest = { umschalten = null },
+            title = { Text(stringResource(R.string.korrektur_neu_lesen_titel)) },
+            text = { Text(stringResource(R.string.korrektur_neu_lesen)) },
+            confirmButton = {
+                TextButton({ umschalten = null; onFoto(foto) }, Modifier.testTag("neu_lesen")) {
+                    Text(stringResource(R.string.korrektur_neu_lesen_ja))
+                }
+            },
+            dismissButton = { TextButton({ umschalten = null }) { Text(stringResource(R.string.abbrechen)) } },
+        )
+    }
     val leiste: @Composable () -> Unit = {
         Weiterleiste(eintrag, onAendere, onFertig, einzelbild)
     }
@@ -83,7 +104,9 @@ fun KorrekturAnsicht(
                                     Triple(true, R.string.art_foto, "art_foto"),
                                 )) {
                                     FilterChip(
-                                        eintrag.alsFoto == istFoto, { onFoto(istFoto) }, { Text(stringResource(text)) },
+                                        eintrag.alsFoto == istFoto,
+                                        { if (eintrag.korrigiert && istFoto != eintrag.alsFoto) umschalten = istFoto else onFoto(istFoto) },
+                                        { Text(stringResource(text)) },
                                         modifier = Modifier.testTag(tag),
                                     )
                                 }
@@ -148,8 +171,10 @@ private fun Weiterleiste(
         }
     }
     val hindernisse = eintrag.hindernisse()
+    // Vor der Wahl gilt intern Weiß; der Vorwurf an das Zugrecht wäre dann verfrüht.
+    val nurZugrecht = eintrag.zugrecht == null && hindernisse == listOf(StellungsFehler.GEGNER_STEHT_IM_SCHACH)
     val grund = when {
-        einzelbild && hindernisse.isNotEmpty() -> stringResource(fehlerText(hindernisse.first()))
+        einzelbild && hindernisse.isNotEmpty() && !nurZugrecht -> stringResource(fehlerText(hindernisse.first()))
         einzelbild && eintrag.zugrecht == null -> stringResource(R.string.korrektur_zugrecht_fehlt)
         else -> null
     }

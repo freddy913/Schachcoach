@@ -58,4 +58,12 @@
     <string name="mehrbild_pgn_teilen">PGN teilen</string>
     <string name="mehrbild_pgn_datei">PGN als Datei</string>
     <string name="mehrbild_titel">Partie aus Bildern, %s</string>
+    <string name="mehrbild_ersetzen_titel">Partie ersetzen?</string>
+    <string name="mehrbild_ersetzen">Ersetzen</string>
+    <string name="mehrbild_sortieren">Automatisch sortieren</string>
+    <string name="mehrbild_entfernen_alle">Alle %d entfernen</string>
+    <plurals name="mehrbild_zu_viele">
+        <item quantity="one">%1$d Bild wurde nicht übernommen. Eine Partie fasst höchstens %2$d Bilder.</item>
+        <item quantity="other">%1$d Bilder wurden nicht übernommen. Eine Partie fasst höchstens %2$d Bilder.</item>
+    </plurals>
 </resources>

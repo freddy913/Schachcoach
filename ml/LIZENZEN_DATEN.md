@@ -17,9 +17,9 @@ Zugelassen: GPLv2+, GPLv3+, AGPLv3+, MIT, Apache-2.0, CC0, CC BY (verträglich m
 | pixel | therealqtpi | AGPLv3+ | Training (niedriger gewichtet) |
 | kiwen-suwi | neverRare | CC BY 4.0 | Training (niedrig gewichtet, abstrakte Formen) |
 | firi (in COPYING.md „Firi“) | James Faure | CC BY 4.0 | Training (niedrig gewichtet, ungewöhnliche Farben) |
-| merida | Armando Hernandez Marroquin | GPLv2+ | nur Messung (zurückgehalten) |
-| pirouetti | pirouetti | AGPLv3+ | nur Messung (zurückgehalten) |
-| fantasy | Maurizio Monge | MIT | nur Messung (zurückgehalten) |
+| merida | Armando Hernandez Marroquin | GPLv2+ | Training des ausgelieferten Modells; beim Vorgängermodell nur Messung |
+| pirouetti | pirouetti | AGPLv3+ | Training des ausgelieferten Modells; beim Vorgängermodell nur Messung |
+| fantasy | Maurizio Monge | MIT | Training des ausgelieferten Modells; beim Vorgängermodell nur Messung |
 
 Namensnennung CC BY 4.0: „kiwen-suwi“ von neverRare (https://github.com/neverRare) und „Firi“ von James Faure
 (https://github.com/jfaure/Firi-pieceset), Lizenz https://creativecommons.org/licenses/by/4.0/. Für das Training

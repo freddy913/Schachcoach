@@ -182,8 +182,8 @@ class Gittersucher(rgb: Mat, private val gleichSeitig: Boolean) {
         return true
     }
 
-    /** Anteil der 112 Nachbarpaare, deren Helligkeitssprung zum Schachmuster passt. */
-    private fun farbwechsel(g: Gitter): Double {
+    /** Je Nachbarpaar (erstes Feld, zweites Feld) die Auskunft, ob der Sprung zum Schachmuster passt. */
+    private fun paare(g: Gitter): List<Triple<Int, Int, Boolean>>? {
         val f = Array(64) { FloatArray(3) }
         val da = BooleanArray(64)
         for (j in 0 until 8) for (i in 0 until 8) da[j * 8 + i] = feldFarbe(g, i, j, f[j * 8 + i])
@@ -191,24 +191,41 @@ class Gittersucher(rgb: Mat, private val gleichSeitig: Boolean) {
         for (c in 0 until 3) {
             val gerade = (0 until 64).filter { da[it] && (it / 8 + it % 8) % 2 == 0 }.map { f[it][c] }.sorted()
             val ungerade = (0 until 64).filter { da[it] && (it / 8 + it % 8) % 2 == 1 }.map { f[it][c] }.sorted()
-            if (gerade.size < 20 || ungerade.size < 20) return 0.0
+            if (gerade.size < 20 || ungerade.size < 20) return null
             v[c] = gerade[gerade.size / 2] - ungerade[ungerade.size / 2]
         }
         val betrag = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
-        if (betrag < MIN_KONTRAST) return 0.0
-        var gut = 0
+        if (betrag < MIN_KONTRAST) return null
+        val aus = ArrayList<Triple<Int, Int, Boolean>>(112)
         fun paar(a: Int, b: Int) {
             if (!da[a] || !da[b]) return
             var d = 0f
             for (c in 0 until 3) d += (f[a][c] - f[b][c]) * v[c] / betrag
             if ((a / 8 + a % 8) % 2 == 1) d = -d
-            if (d > 0.4f * betrag && d < 2.2f * betrag) gut++
+            aus += Triple(a, b, d > 0.4f * betrag && d < 2.2f * betrag)
         }
         for (j in 0 until 8) for (i in 0 until 8) {
             if (i < 7) paar(j * 8 + i, j * 8 + i + 1)
             if (j < 7) paar(j * 8 + i, j * 8 + i + 8)
         }
-        return gut / 112.0
+        return aus
+    }
+
+    /** Anteil der 112 Nachbarpaare, deren Helligkeitssprung zum Schachmuster passt. */
+    private fun farbwechsel(g: Gitter): Double = (paare(g)?.count { it.third } ?: 0) / 112.0
+
+    /**
+     * Gehoeren alle vier Randreihen/-spalten zum Brett? Je Rand zaehlen die 7 Paare entlang der Linie und
+     * die 8 Paare zur inneren Nachbarlinie; mindestens 9 von 15 muessen passen. Sonst ist z. B. eine Reihe
+     * abgeschnitten und das Gitter in die App-Oberflaeche verschoben (der Gesamtwert bleibt dabei ueber 0,8).
+     */
+    fun randStimmt(g: Gitter): Boolean {
+        val alle = paare(g) ?: return false
+        fun gut(aussen: (Int) -> Boolean, innen: (Int) -> Boolean) = alle.count { (a, b, ok) ->
+            ok && ((aussen(a) && aussen(b)) || (aussen(a) && innen(b)) || (innen(a) && aussen(b)))
+        } >= MIN_RANDPAARE
+        return gut({ it / 8 == 0 }, { it / 8 == 1 }) && gut({ it / 8 == 7 }, { it / 8 == 6 }) &&
+            gut({ it % 8 == 0 }, { it % 8 == 1 }) && gut({ it % 8 == 7 }, { it % 8 == 6 })
     }
 
     /** Anteil der Liniensegmente (7 innere Linien je Richtung, 8 Segmente) mit Kante. */
@@ -326,6 +343,7 @@ class Gittersucher(rgb: Mat, private val gleichSeitig: Boolean) {
     private companion object {
         const val SCHWELLE = 13
         const val MIN_KONTRAST = 20f
+        const val MIN_RANDPAARE = 9
         val PROBEN = listOf(
             0.10 to 0.10, 0.90 to 0.10, 0.10 to 0.90, 0.90 to 0.90,
             0.50 to 0.09, 0.09 to 0.50, 0.91 to 0.50, 0.50 to 0.91,

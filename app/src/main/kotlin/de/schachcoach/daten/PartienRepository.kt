@@ -2,6 +2,7 @@ package de.schachcoach.daten
 
 import de.schachcoach.core.auswertung.Nutzerfarbe
 import de.schachcoach.core.auswertung.PartieKennzahlen
+import de.schachcoach.core.feedback.deutscheSan
 import de.schachcoach.core.schach.GRUNDSTELLUNG_FEN
 import de.schachcoach.core.schach.Pgn
 import de.schachcoach.core.schach.Zugbaum
@@ -115,18 +116,27 @@ class PartienRepository(private val dao: PartieDao, private val uhr: () -> Long 
         dao.setzeAuswertung(id, farbe.name, k?.genauigkeit, k?.zuege, k?.patzer, k?.fehler, k?.ungenauigkeiten, uhr())
 
     /** Kennzahlen früher ausgewerteter Partien, älteste zuerst. */
-    suspend fun fruehereKennzahlen(ausser: Long): List<PartieKennzahlen> = dao.ausgewertete(ausser).mapNotNull { p ->
-        PartieKennzahlen(
-            p.genauigkeit ?: return@mapNotNull null,
-            p.bewerteteZuege ?: return@mapNotNull null,
-            p.patzer ?: 0, p.fehler ?: 0, p.ungenauigkeiten ?: 0,
-        )
+    suspend fun fruehereKennzahlen(ausser: Long): List<PartieKennzahlen> {
+        val selbst = dao.lade(ausser)
+        val davor = dao.ausgewertete(ausser).filter {
+            selbst == null || it.erstellt < selbst.erstellt || it.erstellt == selbst.erstellt && it.id < selbst.id
+        }
+        return davor.mapNotNull { p ->
+            PartieKennzahlen(
+                p.genauigkeit ?: return@mapNotNull null,
+                p.bewerteteZuege ?: return@mapNotNull null,
+                p.patzer ?: 0, p.fehler ?: 0, p.ungenauigkeiten ?: 0,
+            )
+        }
     }
 
     /** Tag-Werte und Zugtext, ohne die Tag-Namen. */
     private fun suchtext(pgn: String): String {
         val werte = TAG.findAll(pgn).joinToString("\n") { it.groupValues[1] }
-        return werte + "\n" + pgn.replace(TAG, " ").replace(LEERRAUM, " ")
+        val zuege = pgn.replace(TAG, " ").replace(LEERRAUM, " ").trim()
+        // Zusätzlich in deutscher Notation, wie die App sie anzeigt (Sf3 statt Nf3).
+        val deutsch = zuege.split(' ').joinToString(" ", transform = ::deutscheSan)
+        return werte + "\n" + zuege + "\n" + deutsch
     }
 
     private companion object {

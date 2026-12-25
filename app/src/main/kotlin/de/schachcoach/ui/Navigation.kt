@@ -51,16 +51,27 @@ class Navigator(val nav: NavHostController, private val container: AppContainer)
         nav.popBackStack(Ziel.START, inclusive = false)
     }
 
-    fun editor(fen: String? = null) = nav.navigate(if (fen == null) "editor" else "editor?fen=" + Uri.encode(fen))
-    fun gespeichert() = nav.navigate(Ziel.GESPEICHERT)
-    fun einstellungen() = nav.navigate(Ziel.EINSTELLUNGEN)
-    fun lizenzen() = nav.navigate(Ziel.LIZENZEN)
-    fun bild() = nav.navigate(Ziel.BILD) { launchSingleTop = true }
-    fun mehrbild() = nav.navigate(Ziel.MEHRBILD) { launchSingleTop = true }
-    fun auswertung(partieId: Long) = nav.navigate("auswertung/$partieId")
+    fun editor(fen: String? = null) = nav.navigate(if (fen == null) "editor" else "editor?fen=" + Uri.encode(fen)) { launchSingleTop = true }
+    fun gespeichert() = nav.navigate(Ziel.GESPEICHERT) { launchSingleTop = true }
+    fun einstellungen() = nav.navigate(Ziel.EINSTELLUNGEN) { launchSingleTop = true }
+    fun lizenzen() = nav.navigate(Ziel.LIZENZEN) { launchSingleTop = true }
+    // Jeden dieser Bildschirme gibt es nur einmal: beide Exemplare teilten sich sonst einen Bildordner.
+    fun bild() = einzig(Ziel.BILD)
+    fun mehrbild() = einzig(Ziel.MEHRBILD)
 
-    /** Öffnet eine vorhandene Partie oder einen Entwurf. */
-    fun partie(id: Long) = nav.navigate("analyse/$id")
+    private fun einzig(ziel: String) {
+        if (!nav.popBackStack(ziel, inclusive = false)) nav.navigate(ziel) { launchSingleTop = true }
+    }
+    fun auswertung(partieId: Long) = nav.navigate("auswertung/$partieId") { launchSingleTop = true }
+
+    /**
+     * Öffnet eine vorhandene Partie oder einen Entwurf. Es gibt nie zwei Analysen, die sich gegenseitig
+     * überschreiben könnten: eine vorhandene wird ersetzt, die neue lädt aus der Datenbank.
+     */
+    fun partie(id: Long) = nav.navigate("analyse/$id") {
+        popUpTo(Ziel.ANALYSE) { inclusive = true }
+        launchSingleTop = true
+    }
 
     private var oeffnet = false
 

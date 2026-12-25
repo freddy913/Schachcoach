@@ -85,14 +85,17 @@ class EingelerntesBrett private constructor(private val prototypen: Array<FloatA
          * Lage eines Grundstellungsfotos: die Drehung (0/90/180/270), unter der die Modellausgabe
          * (Bildreihenfolge) am besten zur Grundstellung passt. Rueckgabe: (Drehung, mittlere
          * Wahrscheinlichkeit der Sollklasse, geometrisch); kleine Werte (< 0,2) -> keine Grundstellung.
+         * Die Guete ist 0, sobald eines der 32 Mittelfelder nicht als leer erkannt wird (nach jedem ersten
+         * Zug steht dort eine Figur, was der Mittelwert allein kaum merkt).
          */
         fun lageGrundstellung(softmax: Array<FloatArray>): Pair<Int, Double> {
             require(softmax.size == 64)
             return listOf(0, 90, 180, 270).map { d ->
                 val soll = grundstellungImBild(d)
+                val mitteLeer = (0 until 64).all { i -> soll[i] != 0 || softmax[i].indices.maxByOrNull { softmax[i][it] } == 0 }
                 var s = 0.0
                 for (i in 0 until 64) s += ln(max(softmax[i][soll[i]].toDouble(), 1e-6))
-                d to exp(s / 64)
+                d to if (mitteLeer) exp(s / 64) else 0.0
             }.maxByOrNull { it.second }!!
         }
 

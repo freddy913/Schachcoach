@@ -1,0 +1,5 @@
+Die Figurensätze "kiwen-suwi" von neverRare (https://github.com/neverRare) und "Firi" von James Faure
+(https://github.com/jfaure/Firi-pieceset) stehen unter Creative Commons Namensnennung 4.0 International (CC BY 4.0).
+Sie wurden für das Training des Erkennungsmodells gerendert und verändert.
+
+Vollständiger Lizenztext: https://creativecommons.org/licenses/by/4.0/legalcode

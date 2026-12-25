@@ -1,14 +1,28 @@
 # Bericht Arbeiter D: Figurenerkennung Screenshots
 
-## Ergebnis
-`ml/modell/figuren_screenshot.tflite`, **1 100 920 Byte**,
-SHA-256 `e37b7b377fddbcec15cd8ae754aea38dd98e0c89ed86abc1cb2b513d2efc366a`.
+## Ausgeliefertes Modell (alle 12 Sätze)
+`ml/modell/figuren_screenshot.tflite` = `app/src/main/assets/figuren_screenshot.tflite`, **1 100 920 Byte**,
+SHA-256 `28938424e7734e3551034ed908f47298f8d441ad2bb320392aa2342543a60a66`. Die APK muss damit neu gebaut werden.
 
-**Ausgeliefert** in `ml/modell/` und `app/src/main/assets/` (identisch). Die APK muss danach neu gebaut werden.
-Das ausgelieferte Modell ist das ohne Holdout trainierte; die Messwerte unten gelten also genau für diese Datei.
+Rezept des Vorgängers (gleiches Netz, gleiche zwei Stufen, gleiche Bildzahl), von Zufallsgewichten neu
+trainiert, zusätzlich 155 000 + 74 000 Kacheln aus merida, pirouetti, fantasy.
 
-Zusätzlich auf den Screenshot-Testbildern `vision/src/test/resources/vision` (Ecken aus `wahrheit.csv`,
-`ml/messen_vision.py`): **44/44 Bretter, 100 % Felder**. Das sind erzeugte Testbilder, keine fremden Apps.
+| Messung (TFLite, neue Saat) | Bretter je Satz | Felder | ganze Bretter |
+|---|---|---|---|
+| 9 bisherige Sätze, ±3 % | 120 | 99,99 % | 99,4 % |
+| alle 12 Sätze, ±3 % | 120 | 99,99 % | 99,2 % (merida 100, fantasy 100, pirouetti 96,7) |
+| alle 12 Sätze, ±6 % | 40 | 99,96 % | 97,9 % (9 bisherige: 98,3) |
+| vision-Screenshots | 44 gesamt | 100 % | 44/44 |
+
+**Alle diese Sätze waren im Training.** Die Werte sagen nichts über fremde Figurensätze anderer Apps.
+Kalibrierung (±3 %, 13 Fehler auf 92 160 Feldern, ECE 0,0009): Schwelle < 0,99 markiert alle 13 Fehler und
+0,43 % der richtigen Felder (0,29 Felder je Brett).
+
+## Gemessene Verallgemeinerung (Vorgängermodell ohne diese drei Sätze)
+SHA-256 `e37b7b377fddbcec15cd8ae754aea38dd98e0c89ed86abc1cb2b513d2efc366a`, nicht mehr ausgeliefert.
+Auf unbekannten Sätzen: **96,75 % Felder, 61,1 % Bretter** (merida 95,0, fantasy 88,3, pirouetti 0 %).
+Das ist die beste verfügbare Schätzung für fremde Sätze. Das ausgelieferte Modell ist dort vermutlich nicht
+schlechter, aber nicht gemessen. **Alle folgenden Abschnitte beschreiben das Vorgängermodell.**
 
 ## Methode
 - Kacheln selbst erzeugt: 420 000 + 200 000 (zweite Stufe mit verzerrten Figurenformen), 9 lichess-Sätze
@@ -60,10 +74,6 @@ Vermutete Ursache (nicht geprüft): Die starke Streuung kostet bei 272 909 Param
 Weitere freie Sätze: ungenutzt sind nur mono (einfarbige cburnett-Variante) und letter (Buchstaben); beide
 bringen keine neuen Formen. Alle anderen sind NC, unfrei oder ungeklärt.
 
-**Nicht gemacht:** ein Modell mit allen 12 Sätzen, weil es an die Bedingung „Verbesserung gemessen“ geknüpft war.
-Es wäre bei merida, fantasy, pirouetti vermutlich besser, hätte aber keine unabhängige Quote mehr
-(`daten.py bauen_rest` erzeugt die Zusatzkacheln, ca. 6 min; Feintuning ca. 15 min).
-
 ## Verwechslungen (volle 13x13-Matrix: Ausgabe von `messen.py`)
 - bekannt: 7 Fehler auf 69 120 Feldern (4 leer→Figur, 2 P→p, 1 B→b).
 - zurückgehalten: 749 auf 23 040, fast alle pirouetti/fantasy: B→P 152, b→p 149, K→R 118, k→r 117,
@@ -96,8 +106,7 @@ das Ziel < 200 ms ist wahrscheinlich, aber unbelegt.
   „bekannt“ sind eine Obergrenze.
 - Stark abweichende Figurenentwürfe (wie pirouetti): Läufer↔Bauer, König/Dame↔Turm.
 - Nur 9 Trainingssätze, weil viele lichess-Sätze NC oder ungeklärt sind.
-- Ein fertiges Modell unter Einschluss der drei zurückgehaltenen Sätze wäre bei merida/pirouetti/fantasy
-  vermutlich besser, wäre aber an ihnen nicht mehr messbar. Nicht gemacht.
+- Das ausgelieferte Modell ist an keinem Satz unabhängig messbar.
 
 ## Entscheidungen
 - float32 ohne Quantisierung: 1,1 MB liegt weit unter 3 MB.
@@ -110,3 +119,8 @@ Nicht Teil dieser Arbeit, kein Skript angelegt. Nötig wären: Zugriff auf einen
 data.4tu.nl oder Wölflein/Arandjelović bei osf.io) mit geprüfter Lizenz, Ausschnitte je Feld aus den
 annotierten Brettecken (bei Fotos höhere Kachel wegen überragender Figuren), ein eigenes, vermutlich größeres
 Netz und eine Messung auf getrennten Testfotos, möglichst mit GPU.
+
+## Nachtrag aus der Prüfung V (V3)
+Beide Zeilen zusammen nennen: Trainingssätze 99,99 % Felder / 99,4 % Bretter (eigener Generator); fremde
+Figurensätze auf selbst gezeichneten Oberflächen 98,91 % Felder / 65 % Bretter (69 Bilder, pruefung_V.md).
+**Echte Screenshots fremder Apps wurden nicht gemessen.** Ziel 99 % / 90 % für unbekannte Figuren nicht erreicht.

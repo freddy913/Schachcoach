@@ -9,7 +9,10 @@ import de.schachcoach.core.auswertung.Auswertungslogik
 import de.schachcoach.core.auswertung.Nutzerfarbe
 import de.schachcoach.core.auswertung.PartieAuswerter
 import de.schachcoach.core.auswertung.PartieZug
+import de.schachcoach.core.engine.Engine
 import de.schachcoach.core.engine.EngineFehler
+import de.schachcoach.core.engine.Suchergebnis
+import de.schachcoach.core.engine.Suchoptionen
 import de.schachcoach.core.schach.Pgn
 import de.schachcoach.core.schach.Zuege
 import de.schachcoach.daten.AuswertungsSpeicher
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 
 sealed interface AuswertungZustand {
@@ -42,6 +46,15 @@ class AuswertungViewModel(
     private val speicher = AuswertungsSpeicher(container.context)
     private val _zustand = MutableStateFlow<AuswertungZustand>(AuswertungZustand.Laedt)
     val zustand: StateFlow<AuswertungZustand> = _zustand
+
+    /** Fertige Suchergebnisse bleiben, damit nach dem Hintergrund nichts neu gesucht wird. */
+    private val gemerkt = ConcurrentHashMap<Pair<String, Suchoptionen>, Suchergebnis>()
+    private val engine = object : Engine by container.engine {
+        override suspend fun analysiere(fen: String, optionen: Suchoptionen, fortschritt: (Suchergebnis) -> Unit) =
+            gemerkt[fen to optionen] ?: container.engine.analysiere(fen, optionen, fortschritt).also {
+                if (!it.abgebrochen && it.varianten.isNotEmpty()) gemerkt[fen to optionen] = it
+            }
+    }
 
     private var zuege: List<PartieZug> = emptyList()
     private var titel = ""
@@ -115,8 +128,8 @@ class AuswertungViewModel(
             try {
                 val frueher = container.partien.fruehereKennzahlen(ausser = id)
                 val ergebnis = withContext(Dispatchers.Default) {
-                    container.engine.neuesSpiel()
-                    PartieAuswerter(container.engine).auswerte(
+                    engine.neuesSpiel()
+                    PartieAuswerter(engine).auswerte(
                         zuege, f, container.einstellungen.aktuell.suchoptionen(multiPv = 2), frueher,
                     ) { fertig, gesamt -> if (isActive) _zustand.value = AuswertungZustand.Laeuft(fertig, gesamt) }
                 }

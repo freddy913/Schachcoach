@@ -65,8 +65,7 @@ class LiteRtErkennungsdienst(private val context: Context) : Erkennungsdienst, E
     override suspend fun erkenne(datei: File, ecken: List<Point>?, istFoto: Boolean?): Erkennung = mitBild(datei) { bild ->
         val finder = Brettfinder()
         val fund = if (ecken == null) finder.finde(bild) else finder.ausEcken(bild, ecken)
-        // Ohne Brett liefert Bilderkennung.erkenne die passende leere Erkennung.
-        if (fund == null) return@mitBild Bilderkennung(finder, screenshotModell()).erkenne(bild)
+        if (fund == null) return@mitBild Bilderkennung.keinBrett()
         try {
             val alsFoto = hatFotoModell && (istFoto ?: (fund.art == de.schachcoach.vision.Art.FOTO))
             val brett = if (alsFoto) eingelerntesBrett() else null

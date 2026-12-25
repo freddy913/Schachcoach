@@ -119,3 +119,45 @@ Empfohlene Änderungen (nicht ausgeführt, `app/` unberührt):
 ## Nebenwirkung in der Bauumgebung
 Gegen 20:10 hat der Kernel bei Speichermangel den Emulator und einen Gradle-Java-Prozess beendet, während mein
 Training anlief. Daten: `/home/claude/foto/{klein,arbeit}` (4,2 GB, neu erzeugbar); Zip und Annotationen unverändert.
+
+## Korrekturrunde V (nach pruefung_V.md; Modelle unverändert, `97e0…` / `e37b…`)
+
+**Geändert**
+- V1: Brettfinder verwirft Gitter, deren Ecken mehr als 0,2 Feld außerhalb des Bildes liegen oder bei denen eine
+  Randreihe/-spalte weniger als 9 von 15 Nachbarpaaren im Schachmuster hat (`Gittersucher.randStimmt`).
+  Gilt für Screenshot-Weg und achsenparallele Funde des Foto-Wegs -> KEIN_BRETT. Perspektivische Fotos werden
+  nicht verworfen (das hätte 2 von 22 synthetischen Testfotos gekostet), sondern auf Konfidenz 0,7 (UNSICHER) gesetzt.
+- V5: ohne Koordinaten AUSRICHTUNG_UNSICHER bei < 6 erkannten Bauern oder Sicherheit < 0,85 (Sicherheit dann ≤ 0,6).
+- V6: ab 8 unsicheren Feldern zusätzlich AUSRICHTUNG_UNSICHER.
+- V2: `lageGrundstellung` gibt Güte 0, wenn eines der 32 Mittelfelder nicht „leer“ ist.
+- V8/V9 (neue API für app): `Bilderkennung.keinBrett()`, `Brettfinder.eckenGueltig(ecken)` (konvex, Seiten ≥ 64 px);
+  `ausEcken` liefert bei ungültigen Ecken Konfidenz 0,0.
+- V10: schmale Bilder (Kante mindestens 1 px) und 16-Bit-Bilder werfen nicht mehr.
+- Neue Tests `KorrekturVTest.kt` (8; 6 schlugen vorher fehl). Alle 25 Tests grün.
+
+**Vorher -> nachher**
+
+| Messung | vorher | nachher |
+|---|---|---|
+| 64 Schnittbilder (shots2): Funde / davon Lage oder Stellung falsch | 34 / 23 lt. Prüfung | 0 / 0 |
+| 8 Schnittbilder (shots) | 6 Funde, 4 falsch herum | 1 Fund (`schnitt_06`, 0,15 Feld fehlt: Figuren richtig, um 180° gedreht, gewarnt) |
+| Lage falsch ohne Ausrichtungswarnung (shots, 132) | 3 | 0 |
+| Lage falsch ohne Ausrichtungswarnung (shots2, 208) | 9 | 0 |
+| richtige Lage trotzdem gewarnt (shots / shots2) | 5 / 19 | 33 / 34 |
+| übrige Screenshot-Gruppen (Felder, Bretter, Funde) | – | unverändert |
+| Foto val: gefunden / < 20 % | 96,4 / 95,8 % | unverändert, Ecken identisch |
+| Foto test: gefunden / < 20 % | 97,4 / 96,7 % | unverändert, Ecken identisch |
+| Foto neu als UNSICHER markiert (val / test) | – | 4 / 2 |
+| Foto test Ende zu Ende (Felder / Bretter) | 96,68 / 78,4 % | unverändert; Ausrichtungswarnung bei 11 von 298 |
+| Einlernen: echte Grundstellung angenommen (val + test) | 6 / 6 | 6 / 6 |
+| Einlernen: andere Stellung bis Zug 12 angenommen (val + test) | 27 / 72 | 0 / 72 |
+
+**Offene Schwächen**
+- Mehr Ausrichtungswarnungen bei richtiger Lage (Preis von V5).
+- Gedrehte Screenshots (90°/180°) werden nicht korrigiert, nur gemeldet.
+- Perspektivisches Foto mit abgeschnittener Reihe kann weiter verschoben gelesen werden (nur UNSICHER).
+- Brett muss etwa 27 % der kurzen Bildseite ausmachen (V7). Andere Karomuster führen zu KOENIG_FEHLT (V11).
+- Einlernen: Nutzen unbelegt, die App soll es nicht von sich aus anbieten (V12).
+- Zur „Ziel erreicht“-Aussage gehört die eigene Gegenprobe in voller Auflösung: 94,89 % Felder (44 Fotos).
+- Screenshots (V3): Trainingssätze 99,99 % / 99,4 %; fremde Sätze 98,91 % Felder / 65 % Bretter;
+  echte Screenshots fremder Apps nicht gemessen. Kein neues Endmodell in den Assets, daher kein Neulauf nötig.

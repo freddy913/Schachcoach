@@ -58,7 +58,7 @@ class Bilderkennung(
     private val fotoErkenner: FigurenErkenner? = null,
 ) {
     fun erkenne(bild: Mat): Erkennung {
-        val fund = finder.finde(bild) ?: return leer()
+        val fund = finder.finde(bild) ?: return keinBrett()
         return try { erkenne(bild, fund) } finally { fund.gibFrei() }
     }
 
@@ -100,6 +100,7 @@ class Bilderkennung(
         val extra: Int
         val sicherheit: Double
         val quelle: AusrichtungQuelle
+        var ungewiss = false
         if (koord != null) {
             extra = koord
             // Widerspruch mit deutlicher Stellung: Sicherheit senken
@@ -107,7 +108,10 @@ class Bilderkennung(
             quelle = AusrichtungQuelle.KOORDINATEN
         } else {
             extra = stellung
-            sicherheit = 0.5 + 0.45 * min(1.0, differenz / 8)
+            // Wenige Bauern oder schwacher Abstand: die Stellung sagt kaum etwas ueber die Blickrichtung
+            val roheSicherheit = 0.5 + 0.45 * min(1.0, differenz / 8)
+            ungewiss = roh.count { it == 1 || it == 7 } < MIN_BAUERN || roheSicherheit < 0.85
+            sicherheit = if (ungewiss) min(roheSicherheit, 0.6) else roheSicherheit
             quelle = AusrichtungQuelle.STELLUNG
         }
         val drehung = (basis + extra) % 360
@@ -117,17 +121,13 @@ class Bilderkennung(
         val meldungen = LinkedHashSet<Meldung>()
         meldungen += pruefe(klassen)
         if (unsicher.isNotEmpty() || fund.konfidenz < 0.75) meldungen += Meldung.UNSICHER
-        if (sicherheit < 0.7) meldungen += Meldung.AUSRICHTUNG_UNSICHER
+        // viele unsichere Felder deuten auch auf ein gedreht aufgenommenes Bild hin
+        if (ungewiss || sicherheit < 0.7 || unsicher.size >= VIELE_UNSICHER) meldungen += Meldung.AUSRICHTUNG_UNSICHER
         return Erkennung(
             klassen, konf, unsicher, fen(klassen), drehung, sicherheit, quelle, meldungen,
             rochade(klassen), fund.ecken, fund.art, fund.konfidenz,
         )
     }
-
-    private fun leer() = Erkennung(
-        emptyList(), emptyList(), emptyList(), null, 0, 0.0, AusrichtungQuelle.STELLUNG,
-        setOf(Meldung.KEIN_BRETT), "-", emptyList(), null, 0.0,
-    )
 
     private fun obenLinksHell(brett: Mat): Boolean {
         val grau = Mat()
@@ -150,7 +150,15 @@ class Bilderkennung(
     }
 
     companion object {
+        private const val MIN_BAUERN = 6
+        private const val VIELE_UNSICHER = 8
         private const val ZEICHEN = " PNBRQKpnbrqk"
+
+        /** Leeres Ergebnis (KEIN_BRETT), wenn [Brettfinder.finde] nichts liefert; braucht kein Modell. */
+        fun keinBrett() = Erkennung(
+            emptyList(), emptyList(), emptyList(), null, 0, 0.0, AusrichtungQuelle.STELLUNG,
+            setOf(Meldung.KEIN_BRETT), "-", emptyList(), null, 0.0,
+        )
 
         /** Platzierungsteil der FEN aus 64 Klassen in FEN-Reihenfolge. */
         fun fen(klassen: List<Int>): String = klassen.chunked(8).joinToString("/") { reihe ->

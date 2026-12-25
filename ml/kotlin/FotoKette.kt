@@ -29,7 +29,7 @@ fun main(args: Array<String>) {
             aktuell = Array(64) { FloatArray(13) { werte.readFloat() } }
             val fund = finder.ausEcken(bild, (0 until 4).map { Point(t[1 + 2 * it].toDouble(), t[2 + 2 * it].toDouble()) })
             val e = kennung.erkenne(bild, fund, istFoto = true)
-            aus.println("${t[0]};${e.drehung};${e.klassen.joinToString(",")}")
+            aus.println("${t[0]};${e.drehung};${e.klassen.joinToString(",")};${e.meldungen.joinToString("+")}")
             fund.gibFrei()
             bild.release()
         }

@@ -2,6 +2,7 @@
 
 Aufruf:  python3 daten.py cache            # SVG laden und rendern -> /tmp/ml/cache
          python3 daten.py bauen            # Trainings-/Validierungskacheln -> /tmp/ml/*.npy
+         python3 daten.py bauen_alle       # Zusatzkacheln merida/pirouetti/fantasy (Endmodell)
          python3 daten.py kontakt          # Kontaktbogen zur Sichtprüfung
 """
 import io
@@ -25,7 +26,7 @@ URL = "https://raw.githubusercontent.com/lichess-org/lila/{}/public/piece/{}/{}{
 # Gewicht = relative Häufigkeit beim Ziehen der Kacheln (ungewöhnliche Sätze niedrig)
 TRAIN_SAETZE = {"cburnett": 2.0, "chessnut": 1.5, "mpchess": 1.3, "spatial": 1.2, "celtic": 1.2,
                 "rhosgfx": 1.0, "pixel": 0.6, "kiwen-suwi": 0.35, "firi": 0.35}
-# vor jedem Training festgelegt, nie für Training oder Epochenwahl verwendet
+# Messsätze für die Verallgemeinerung; nur das ausgelieferte Endmodell (bauen_alle) lernt auch aus ihnen
 HOLDOUT = ["merida", "pirouetti", "fantasy"]
 ALLE = list(TRAIN_SAETZE) + HOLDOUT
 

@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -85,6 +87,14 @@ fun AuswertungScreen(container: AppContainer, navigator: Navigator, vm: Auswertu
     LifecycleStartEffect(vm) {
         vm.setzeSichtbar(true)
         onStopOrDispose { if (activity?.isChangingConfigurations != true) vm.setzeSichtbar(false) }
+    }
+
+    // Bei abgeschaltetem Bildschirm würde die Auswertung angehalten.
+    val view = LocalView.current
+    val laeuft = zustand is AuswertungZustand.Laeuft
+    DisposableEffect(view, laeuft) {
+        view.keepScreenOn = laeuft
+        onDispose { view.keepScreenOn = false }
     }
 
     Schirm(

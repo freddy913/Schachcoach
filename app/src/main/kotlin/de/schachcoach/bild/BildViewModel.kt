@@ -51,6 +51,9 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
     val zustand: StateFlow<BildZustand> = _zustand
     private var arbeit: Job? = null
 
+    /** Eintrag vor einem laufenden Neulesen; bei Abbruch gilt er wieder. */
+    private var vorher: BildEintrag? = null
+
     init {
         val eintrag = sitzung.lade()?.optJSONObject("bild")?.let(BildEintrag::aus)?.takeIf { sitzung.bild(it).exists() }
         _zustand.value = BildZustand(eintrag, ecken = eintrag != null && handle.get<Boolean>(ECKEN) == true)
@@ -67,10 +70,12 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
             // Die Rohaufnahme der Kamera wird nach dem Kopieren nicht mehr gebraucht.
             if (uri.scheme == "file") uri.path?.let { java.io.File(it).delete() }
             if (datei == null) {
+                haltAn()
                 _zustand.value = _zustand.value.copy(laedt = false, unlesbar = true)
                 return@launch
             }
             val neu = BildEintrag(1, datei.name, datei.breite, datei.hoehe, foto = true.takeIf { kamera })
+            vorher = null
             setze(neu)
             sitzung.raeumeAuf(listOf(neu))
             erkenne(neu)
@@ -81,6 +86,7 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
         _zustand.value = _zustand.value.copy(eintrag = e, laedt = true)
         val fertig = erkenneEintrag(container.erkennung, sitzung, e, ecken)
         ensureActive()
+        vorher = null
         setze(fertig)
         handle[ECKEN] = fertig.status == Bildstatus.KEIN_BRETT
         _zustand.value = _zustand.value.copy(laedt = false, ecken = fertig.status == Bildstatus.KEIN_BRETT)
@@ -89,13 +95,24 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
     /** Erkennung abbrechen; das Bild bleibt und kann von Hand bearbeitet werden. */
     fun abbrechen() {
         arbeit?.cancel()
-        val e = _zustand.value.eintrag
-        if (e != null && e.status == Bildstatus.OFFEN) setze(e.copy(status = Bildstatus.FEHLER, ecken = e.vorgabeEcken()))
+        haltAn()
         _zustand.value = _zustand.value.copy(laedt = false)
     }
 
+    /** Nach einem abgebrochenen Lesen bleibt kein Eintrag offen. */
+    private fun haltAn() {
+        val alt = vorher
+        vorher = null
+        val e = alt ?: _zustand.value.eintrag ?: return
+        if (e.status == Bildstatus.OFFEN) setze(e.copy(status = Bildstatus.FEHLER, ecken = e.vorgabeEcken()))
+        else if (alt != null) setze(alt)
+    }
+
     fun aendere(f: (BildEintrag) -> BildEintrag) {
-        _zustand.value.eintrag?.let { setze(f(it)) }
+        _zustand.value.eintrag?.let { alt ->
+            val neu = f(alt)
+            setze(if (neu.korrigiertGegenueber(alt)) neu.copy(korrigiert = true) else neu)
+        }
     }
 
     fun zeigeEcken(an: Boolean) {
@@ -108,6 +125,7 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
         val e = _zustand.value.eintrag ?: return
         zeigeEcken(false)
         arbeit?.cancel()
+        vorher = vorher ?: e
         val neu = e.copy(ecken = ecken)
         arbeit = viewModelScope.launch { erkenne(neu, neu.eckpunkte()) }
     }
@@ -117,8 +135,9 @@ class BildViewModel(private val container: AppContainer, private val handle: Sav
         val e = _zustand.value.eintrag ?: return
         if (e.alsFoto == foto && e.status == Bildstatus.FERTIG) return
         arbeit?.cancel()
+        vorher = vorher ?: e
+        // Erst das Ergebnis wird gesichert.
         val neu = e.copy(foto = foto)
-        setze(neu)
         arbeit = viewModelScope.launch { erkenne(neu, neu.eckpunkte().takeIf { neu.status == Bildstatus.FERTIG }) }
     }
 

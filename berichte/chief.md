@@ -56,6 +56,42 @@ Status: offen (Auftrag erteilt) / behoben (Arbeiter meldet) / geprüft / bewusst
 | E22 | klein | beheben | behoben | Deutsche Formate |
 | E23 | klein | beheben | behoben | Abgebrochene Mattsuche meldet „kein Matt“ (Chief) |
 | E24 | wichtig | beheben | behoben | Schwarzer Turm zerrissen (Emulator): Pfade absolut; Sichtprüfung am Emulator offen |
+| V1 | wichtig | beheben (G, Text F) | behoben (G, F) | Abgeschnittenes Brett verschoben gelesen |
+| V2 | wichtig | beheben (G) | behoben (G) | Einlernen nimmt Nicht-Grundstellung an |
+| V3 | wichtig | dokumentieren, neu messen | dokumentiert (G); Neulauf erst nach Modelltausch | Screenshot-Ziel für fremde Figuren verfehlt |
+| V4 | wichtig | Rest beheben (F, Leiter) | LIZENZEN.md ok, Nennung in der App behoben (F) | Lizenzangaben |
+| V5 | wichtig | beheben (G, F) | behoben (G, F) | Ausrichtung falsch ohne Warnung |
+| V6 | klein | Warnung (G) | behoben (G, Warnung) | Gedrehtes Bild |
+| V7 | klein | dokumentieren + Text | dokumentiert (G), Text behoben (F) | Kleine Bretter |
+| V8 | klein | beheben (G, F) | behoben (G, F) | Doppelte Suche |
+| V9 | klein | beheben (G, F) | behoben (G, F) | Unbrauchbare Ecken sicher |
+| V10 | klein | beheben (G, F) | behoben (G, F) | Schmale Bilder werfen |
+| V11 | klein | bewusst lassen | bewusst gelassen | Andere Karomuster |
+| V12 | klein | bewusst lassen, F prüft | bewusst gelassen, F geprüft | Einlernen ohne belegten Nutzen |
+| V13 | klein | beheben (G) | behoben (G) | Doku |
+| F1 | wichtig | beheben | behoben | Auswertung beginnt nach Unterbrechung neu |
+| F2 | wichtig | beheben | behoben | Geteilter Bildordner / zweite Instanz |
+| F3 | wichtig | beheben | behoben | Nie gespielte Züge in der Partie (Folge von E1) |
+| F4 | wichtig | beheben | behoben | Zwei Analysen überschreiben sich |
+| F5 | wichtig | beheben | behoben | Rochaderecht fehlt nach Korrektur |
+| F6 | wichtig | beheben | behoben | Umschalten löscht Korrekturen |
+| F7 | wichtig | beheben | behoben | Partie doppelt gespeichert |
+| F8 | wichtig | beheben | behoben | Alte Zugwahl/Hinweis bleibt |
+| F9 | wichtig | beheben | behoben | Handeingabe wird überschrieben |
+| F10 | klein | durch F4 erledigt | durch F4 erledigt (E) | Alte Auswertung |
+| F11 | klein | beheben | behoben | Spätere gelten als frühere |
+| F12 | klein | beheben | behoben | Absturz bei unbekannter Meldung |
+| F13 | klein | beheben | behoben | Sackgasse unlesbares Bild |
+| F14 | klein | beheben | behoben | Abbruch beim Umschalten |
+| F15 | klein | beheben | behoben | Irreführender Grund |
+| F16 | klein | beheben | behoben | Über 100 Bilder |
+| F17 | klein | beheben | behoben | Datumssprache |
+| F18 | klein | beheben | behoben | Nie wieder sortiert |
+| F19 | klein | nur Beschriftung | behoben | Entfernen löscht Duplikate |
+| F20 | klein | beheben | behoben | Zugwahl quer |
+| F21 | klein | bewusst lassen | bewusst gelassen | Letztes Bild |
+| F22 | klein | beheben | behoben | Fremder Anbieter |
+| F23 | klein | bewusst lassen | bewusst gelassen | Einlernen |
 
 A: behoben laut Arbeiter A, noch nicht geprüft; Gradle-Bau steht aus. `feedback/Textquelle.kt` (Paket von B) wurde laut korrektur_A.md in einer Zeile maskiert.
 
@@ -66,3 +102,7 @@ B: B1–B17 behoben laut Arbeiter B (B13 nur KDoc), B18 bewusst gelassen; 110 Te
 
 E: App-Pflichten aus A und B am Code erfüllt (Tabelle in korrektur_E.md; Rest E23).
 Offen für den Leiter: ENTSCHEIDUNGEN.md, STAND.md, README, lieferung/; Lizenzen der Trainingsdaten in LIZENZEN.md; Endbau arm64-v8a ohne -PemulatorAbi und APK-Inhalt prüfen; am Gerät `adb shell getconf PAGE_SIZE` (16-KB-Risiko Stockfish); Gerät/Emulator-Bedienung; F-Änderungen an E-Dateien (Sprachwahl) und bild/mehrbild/auswertung noch ungeprüft.
+V: Auftrag in korrektur_V.md (G: vision/ml; F: app-Abschnitt). README muss den Vorbehalt zum Fotomodell (CC BY-NC-SA) nennen (Leiter); Abschlussbericht nennt beide Screenshot-Zeilen.
+F: Auftrag in korrektur_F.md. Laut pruefung_F sind E1–E23 überwiegend behoben (E14 -> F4, E22 -> F17, E1 -> F3, E17 Rest bewusst). V-Punkte für app/ (V1, V4, V5, V8, V9) laut Code umgesetzt, G meldet V-Korrekturen in G.md; beides nicht unabhängig geprüft.
+Abschlusstest (Gerät/Emulator): alle 11 Funktionen, Teilen bei laufender App (F2), Turm-Symbol (E24), Selbsttest PGN/Regex (A1), PAGE_SIZE, arm64-APK. Weiter offen: beispiele/ fehlt (Quote für echte Bilder unbekannt), README, lieferung/, STAND.md, ENTSCHEIDUNGEN.md.
+F (Stand letzte Runde): F1, F2, F5–F9, F11–F16, F18–F20, F22 und die app-Teile von V umgesetzt, Tests/Lint/Debug-Bau grün (F.md); nicht unabhängig geprüft, nichts davon am Gerät. F17 stand beim Bearbeiten schon im Code.

@@ -49,7 +49,8 @@ object Bildspeicher {
             return ergebnis
         } catch (_: IOException) {
             return null
-        } catch (_: SecurityException) {
+        } catch (_: RuntimeException) {
+            // Fremde Anbieter werfen auch SecurityException, IllegalStateException und andere.
             return null
         } catch (_: OutOfMemoryError) {
             return null
@@ -92,7 +93,8 @@ object Bildspeicher {
         }
         val bild = BitmapFactory.decodeFile(datei.absolutePath, optionen) ?: return null
         val faktor = minOf(1f, kante.toFloat() / maxOf(bild.width, bild.height))
-        val m = Matrix(matrix).apply { preScale(faktor, faktor) }
+        // Sehr schmale Bilder dürfen beim Verkleinern nicht auf 0 Pixel fallen.
+        val m = Matrix(matrix).apply { preScale(maxOf(faktor, 1f / bild.width), maxOf(faktor, 1f / bild.height)) }
         if (m.isIdentity) return bild
         val fertig = Bitmap.createBitmap(bild, 0, 0, bild.width, bild.height, m, true)
         if (fertig !== bild) bild.recycle()

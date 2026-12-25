@@ -19,6 +19,7 @@ import de.schachcoach.core.engine.Wertung
 import de.schachcoach.core.feedback.Nachpruefung
 import de.schachcoach.core.feedback.ZugBewerter
 import de.schachcoach.core.feedback.ZugBewertung
+import de.schachcoach.core.schach.Knoten
 import de.schachcoach.core.schach.Pgn
 import de.schachcoach.core.schach.Spielzustand
 import de.schachcoach.core.schach.Status
@@ -239,32 +240,50 @@ class AnalyseViewModel(private val container: AppContainer, gemerkt: SavedStateH
             ?.let(::spiele)
     }
 
-    /** Eigener Zug des Nutzers. Aus der abgespielten Folge heraus wird diese zuerst als Variante übernommen. */
+    /** Eigener Zug des Nutzers, auch aus der abgespielten Folge heraus. */
     private fun spiele(zug: Move) {
         val b = baum ?: return
-        uebernimmFolge()
-        val neu = b.zieh(zug) ?: return
+        val neu = if (_zustand.value.matt == null) b.zieh(zug) else uebernimmFolge(zug)
+        if (neu == null) return
         eigeneZuege += neu.id
         if (neu.id !in _zustand.value.feedback) offeneBewertungen += neu.id
         offenerEngineZug = neu.kinder.isEmpty() && neu.fen.fenSeite == _zustand.value.engineSeite
         nachAenderung()
     }
 
-    private fun uebernimmFolge() {
-        val b = baum ?: return
-        val m = _zustand.value.matt ?: return
+    /**
+     * Verlässt die Matt-Ansicht und übernimmt, was gezeigt wurde, dazu ggf. [eigener] Zug (dessen Knoten
+     * ist das Ergebnis). Nie gespielte Züge werden nicht zur Hauptlinie einer gespielten Partie: Die ganze
+     * Folge bleibt nur dann als Linie, wenn beide Seiten selbst gezogen werden, noch keine Züge da waren
+     * und sie ein Matt zeigt (Analyse einer Stellung).
+     */
+    private fun uebernimmFolge(eigener: Move? = null): Knoten? {
+        val b = baum ?: return null
+        val m = _zustand.value.matt ?: return null
         abspielen?.cancel()
-        b.gehZu(m.startId)
+        val beideSelbst = _zustand.value.engineSeite == null
         val zuege = m.gewaehlt?.zuege.orEmpty()
-        if (_zustand.value.engineSeite == null) {
-            // Beide Seiten selbst: die ganze Folge bleibt erhalten, der eigene Zug wird zur Variante.
-            val pfad = listOf(m.startId) + zuege.mapNotNull { b.zieh(it)?.id }
-            b.gehZu(pfad[m.schritt.coerceAtMost(pfad.lastIndex)])
-        } else {
-            // Gegen die Engine gehören nie gespielte Züge nicht in die Partie.
-            zuege.take(m.schritt).forEach { b.zieh(it) }
+        val mattLinie = beideSelbst && b.stand.wurzel.kinder.isEmpty() && m.gewaehlt?.mattIn != null &&
+            (m.ergebnis is MattErgebnis.SetztMatt || m.ergebnis is MattErgebnis.WirdMattgesetzt)
+        b.gehZu(m.startId)
+        val pfad = mutableListOf(m.startId)
+        for (zug in if (mattLinie) zuege else zuege.take(m.schritt)) pfad += (b.zieh(zug) ?: break).id
+        val gezeigt = pfad[m.schritt.coerceAtMost(pfad.lastIndex)]
+        b.gehZu(gezeigt)
+        var neu: Knoten? = null
+        if (eigener != null) {
+            neu = b.zieh(eigener)
+            // Den Rest der Folge daneben behalten; der eigene Zug steht vor ihm.
+            val rest = zuege.drop(m.schritt)
+            if (neu != null && beideSelbst && !mattLinie && rest.firstOrNull() != eigener) {
+                b.gehZu(gezeigt)
+                for (zug in rest) b.zieh(zug) ?: break
+                b.gehZu(neu.id)
+                neu = b.aktuell
+            }
         }
         _zustand.update { it.copy(matt = null) }
+        return neu
     }
 
     /** „Ab hier selbst ziehen“: die bis hierher gezeigten Züge in die Zugliste übernehmen. */

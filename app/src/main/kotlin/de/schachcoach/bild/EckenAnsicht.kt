@@ -34,12 +34,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.schachcoach.R
+import de.schachcoach.vision.Brettfinder
+import org.opencv.core.Point
 import java.io.File
 import kotlin.math.hypot
 
@@ -59,6 +63,7 @@ fun EckenAnsicht(
     var ecken by rememberSaveable(eintrag.datei) {
         mutableStateOf(eintrag.ecken.ifEmpty { eintrag.vorgabeEcken() }.toFloatArray())
     }
+    var ungueltig by rememberSaveable(eintrag.datei) { mutableStateOf(false) }
     var aktiv by remember { mutableIntStateOf(-1) }
     var flaeche by remember { mutableStateOf(IntSize.Zero) }
     val bild = rememberBild(datei, MAX_KANTE)
@@ -70,6 +75,7 @@ fun EckenAnsicht(
     fun versatz() = Offset((flaeche.width - eintrag.breite * massstab()) / 2, (flaeche.height - eintrag.hoehe * massstab()) / 2)
 
     fun schiebe(i: Int, dx: Float, dy: Float) {
+        ungueltig = false
         ecken = ecken.copyOf().also {
             it[2 * i] = (it[2 * i] + dx).coerceIn(0f, eintrag.breite.toFloat())
             it[2 * i + 1] = (it[2 * i + 1] + dy).coerceIn(0f, eintrag.hoehe.toFloat())
@@ -158,9 +164,19 @@ fun EckenAnsicht(
                 }
             }
         }
+        if (ungueltig) {
+            Text(
+                stringResource(R.string.ecken_ungueltig),
+                Modifier.padding(horizontal = 16.dp).testTag("ecken_ungueltig").semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onAbbrechen, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.abbrechen)) }
-            Button({ onFertig(ecken.toList()) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("ecken_ok")) {
+            Button({
+                val punkte = ecken.toList().chunked(2).map { Point(it[0].toDouble(), it[1].toDouble()) }
+                if (Brettfinder.eckenGueltig(punkte)) onFertig(ecken.toList()) else ungueltig = true
+            }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("ecken_ok")) {
                 Text(stringResource(fertigText))
             }
         }

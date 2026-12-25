@@ -24,7 +24,7 @@
     <string name="korrektur_zugrecht_fehlt">Choose who is to move.</string>
     <string name="zug_weiss">White to move</string>
     <string name="zug_schwarz">Black to move</string>
-    <string name="meldung_kein_brett">No board found. Set the four corners by hand.</string>
+    <string name="meldung_kein_brett">No board found. Is the whole board in the picture? If not, crop it or set the corners.</string>
     <string name="meldung_fehler">Recognition did not run. Adjust the corners or set the pieces yourself.</string>
     <string name="meldung_unsicher">Recognition is uncertain. Compare the board with the picture.</string>
     <string name="meldung_ausrichtung">Check where a1 is. If wrong: “Rotate”.</string>
@@ -47,5 +47,11 @@
     <string name="einlernen_aktiv">Your board has been taught.</string>
     <string name="einlernen_zuruecksetzen">Reset</string>
     <string name="liz_fotomodell">Model for board photos</string>
-    <string name="liz_fotomodell_text">Trained on ChessReD (CC BY-NC-SA 4.0). Private use only.</string>
+    <string name="liz_fotomodell_text">Trained on ChessReD2K by A. Masouris and J. van Gemert, TU Delft (CC BY-NC-SA 4.0). Private, non-commercial use only. Remove or retrain the model before sharing the app in any way.</string>
+    <string name="liz_saetze">Piece sets used for training</string>
+    <string name="liz_saetze_text">“kiwen-suwi” by neverRare (github.com/neverRare) and “Firi” by James Faure (github.com/jfaure/Firi-pieceset), CC BY 4.0 (creativecommons.org/licenses/by/4.0/). Rendered and modified for training.</string>
+    <string name="ecken_ungueltig">These corners do not work: the four points must form a quadrilateral around the board.</string>
+    <string name="korrektur_neu_lesen_titel">Read again?</string>
+    <string name="korrektur_neu_lesen">Your corrections to this picture will be lost.</string>
+    <string name="korrektur_neu_lesen_ja">Read again</string>
 </resources>
