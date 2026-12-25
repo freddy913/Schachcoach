@@ -41,3 +41,15 @@ wurden die Bilder gerendert und verändert (Farben, Form, Größe). Diese Nennun
 
 Brettfarben, Texturen, Markierungen, Pfeile und Stellungen sind selbst erzeugt
 (Koordinaten mit der in OpenCV eingebauten Hershey-Schrift).
+
+## Fotomodell `modell/figuren_foto.tflite` – NUR PRIVATE, NICHT KOMMERZIELLE NUTZUNG
+
+**Vor jeder Weitergabe oder Veröffentlichung der App (GPL-3.0) muss diese Datei entfernt oder mit anderen,
+passend lizenzierten Daten neu trainiert werden.** Das gilt für das Repo wie für die APK.
+
+Trainings- und Messdaten: ChessReD / ChessReD2K (Chess Recognition Dataset; A. Masouris, J. van Gemert,
+TU Delft), bezogen über 4TU.ResearchData, Lizenz laut 4TU **CC BY-NC-SA 4.0**
+(https://creativecommons.org/licenses/by-nc-sa/4.0/). NC und SA sind mit GPL-3.0 nicht vereinbar. Das Modell
+bleibt deshalb eine eigene, austauschbare Datei. Die Fotos selbst liegen weder im Repo noch in der APK.
+Der Datensatz von Wölflein und Arandjelović (OSF) war nicht erreichbar (403) und wurde nicht verwendet.
+Keine vortrainierten Gewichte.

@@ -26,3 +26,29 @@ die Gewichte sind deshalb nicht bitgenau reproduzierbar.
 Exportweg: Das Netz wird in Keras gleich aufgebaut, die PyTorch-Gewichte werden übertragen und über
 SavedModel mit dem TensorFlow-Lite-Konverter gewandelt. `export.py` prüft die Ausgaben gegen PyTorch.
 `onnx2tf` und `litert-torch` werden nicht gebraucht.
+
+# Figurenerkennung für Fotos
+
+`modell/figuren_foto.tflite` (float32, 1,75 MB, eingebaute TFLite-Operationen). **Lizenz: nur privat, nicht
+kommerziell** (siehe `LIZENZEN_DATEN.md`).
+
+- Eingabe `[N,96,64,3]` float32, 0..1, RGB: Feld mit halber Feldhöhe darüber (Kotlin: `Kacheln.foto(bild, fund)`).
+- Ausgabe 0: `[N,13]` Softmax (leer, P,N,B,R,Q,K, p,n,b,r,q,k). Ausgabe 1: `[N,128]` Merkmale für
+  `EingelerntesBrett`.
+- Unsicher: Konfidenz < 0,99 (mit eingelerntem Brett < 0,9).
+
+## Nachbauen (CPU, ca. 5 GB Platz unter `$FOTO`, Standard `/home/claude/foto`)
+
+`$FOTO` braucht `chessred2k.zip` und `annotations.json` von 4TU.ResearchData.
+
+```bash
+python3 foto_daten.py entpacken                 # Fotos halbiert nach $FOTO/klein (ca. 1,1 GB)
+python3 foto_daten.py bauen                     # Feldausschnitte nach $FOTO/arbeit (ca. 3,1 GB)
+OMP_WAIT_POLICY=PASSIVE python3 foto_training.py --minuten 45
+python3 foto_training.py --export
+./foto_finder.sh val && ./foto_finder.sh test   # Brettfinder (JVM) messen
+python3 foto_messen.py modell test modell/figuren_foto.tflite && ./foto_kette.sh test
+python3 foto_messen.py einlernen modell/figuren_foto.tflite
+```
+
+`kotlin/FotoKacheln.kt` ist die Gegenprobe der Ausschnittgeometrie mit Fotos in voller Auflösung.
