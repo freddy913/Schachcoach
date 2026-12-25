@@ -39,7 +39,15 @@ data class Ergebnis(
     /** Zusammenhängende Teilpartien, getrennt an offenen Übergängen. */
     val abschnitte: List<Zugbaum>,
     /** Bilder, deren Platzierung nicht lesbar oder regelwidrig ist. */
-    val verworfen: List<Int>
+    val verworfen: List<Int>,
+    /** Nutzerwahlen, die zu keinem angebotenen Kandidaten passen (bitte neu wählen lassen). */
+    val ignorierteAuswahl: List<Paar> = emptyList(),
+    /** Die Reihenfolge weicht von der Eingabe ab; zur Kontrolle auffordern. */
+    val umsortiert: Boolean = false,
+    /** Nicht benachbarte gleiche Bilder wurden zu einer Stellung vereint (echte Wiederholung möglich). */
+    val wiederholungZusammengefasst: Boolean = false,
+    /** Parallel zu [abschnitte]: true = Abschnitt ohne Züge, Zugrecht nur angenommen (nachfragen). */
+    val zugrechtAngenommen: List<Boolean> = emptyList()
 ) {
     val vollstaendig: Boolean get() = stellungen.isNotEmpty() && uebergaenge.all { it is Uebergang.Klar }
 

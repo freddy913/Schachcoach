@@ -64,7 +64,7 @@ class VorlagenTextquelle(private val vorlage: (String) -> String?) : Textquelle 
     }
 
     private companion object {
-        val PLATZHALTER = Regex("\\{(\\w+)(?::(\\w+)|\\|([^|}]*)\\|([^}]*))?\\}")
+        val PLATZHALTER = Regex("\\{(\\w+)(?::(\\w+)|\\|([^|\\}]*)\\|([^\\}]*))?\\}")
     }
 }
 

@@ -4,6 +4,11 @@ import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
+import de.schachcoach.core.feedback.Argument
+import de.schachcoach.core.feedback.Aussage
+import de.schachcoach.core.feedback.DeutscheTexte
+import de.schachcoach.core.schach.Pgn
+import de.schachcoach.core.schach.Zugbaum
 import org.opencv.android.OpenCVLoader
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -16,14 +21,15 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
-/** Nur in der Debug-Version: prüft die drei größten technischen Risiken direkt auf dem Gerät (Logcat-Tag SELBSTTEST). */
+/** Nur in der Debug-Version: prüft die größten technischen Risiken (inkl. Regex unter ICU) direkt auf dem Gerät (Logcat-Tag SELBSTTEST). */
 class SelbsttestActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = TextView(this).apply { setPadding(32, 120, 32, 32) }
         setContentView(text)
         thread {
-            val zeilen = listOf("Stockfish" to ::stockfish, "OpenCV" to ::opencv, "LiteRT" to ::litert).map { (name, probe) ->
+            val zeilen = listOf("Stockfish" to ::stockfish, "OpenCV" to ::opencv, "LiteRT" to ::litert,
+                "PGN" to ::pgn, "Textquelle" to ::textquelle).map { (name, probe) ->
                 val ergebnis = runCatching { "OK: " + probe() }.getOrElse { "FEHLER: $it" }
                 Log.i("SELBSTTEST", "$name $ergebnis")
                 "$name\n$ergebnis"
@@ -67,4 +73,22 @@ class SelbsttestActivity : Activity() {
             return "64 Felder in ${(System.nanoTime() - t) / 1_000_000} ms, Summe ${aus[0].sum()}"
         }
     }
+
+    private fun pgn(): String {
+        val baum = Zugbaum("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1")
+        baum.setzeTag("White", "Test \"A\"")
+        checkNotNull(baum.ziehSan("e4"))
+        baum.setzeKommentar(baum.aktuell.id, "Hauptzug")
+        baum.zurueck()
+        checkNotNull(baum.ziehSan("e3"))
+        val text = Pgn.export(baum)
+        val partie = Pgn.import(text).single()
+        check(partie.fehler.isEmpty()) { partie.fehler.toString() }
+        check("[FEN " in text && Pgn.export(checkNotNull(partie.baum)) == text) { "Rundlauf weicht ab: $text" }
+        return text.substringAfter("\n\n").trim()
+    }
+
+    private fun textquelle(): String = DeutscheTexte.text(
+        Aussage("matt.eingeleitet", mapOf("n" to Argument.Zahl(2)))
+    ).also { check("2 Züge" in it) { it } }
 }

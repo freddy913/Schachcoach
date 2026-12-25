@@ -1,7 +1,7 @@
 """Training des Kachel-CNN auf der CPU (PyTorch).
 
-Aufruf: python3 training.py [--epochen 14] [--minuten 60]
-Die Epochenwahl geschieht nur auf Validierungskacheln aus den Trainingssätzen.
+Aufruf: python3 training.py [--bilder 2400000] [--minuten 50]
+Die Wahl des Zwischenstands geschieht nur auf Validierungskacheln aus den Trainingssätzen.
 """
 import argparse
 import os
@@ -63,13 +63,14 @@ def bewerte(netz, x, y):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--epochen", type=int, default=14)
-    p.add_argument("--minuten", type=float, default=75)
+    p.add_argument("--bilder", type=int, default=2_400_000, help="höchstens so viele Trainingsbilder")
+    p.add_argument("--minuten", type=float, default=50, help="Zeitbudget")
     p.add_argument("--batch", type=int, default=192)
     p.add_argument("--lr", type=float, default=4e-3)
     p.add_argument("--weiter", action="store_true", help="von /tmp/ml/bestes.pt weitertrainieren")
+    p.add_argument("--threads", type=int, default=1, help="1 ist auf ausgelasteten Rechnern am schnellsten")
     a = p.parse_args()
-    torch.set_num_threads(2)
+    torch.set_num_threads(a.threads)
     torch.manual_seed(1)
     rng = np.random.default_rng(1)
     x = np.load(TMP / "train_x.npy", mmap_mode="r")
@@ -79,36 +80,42 @@ def main():
     if a.weiter:
         netz.load_state_dict(torch.load(TMP / "bestes.pt"))
     print("Parameter:", sum(t.numel() for t in netz.parameters()), flush=True)
-    schritte = len(y) // a.batch
     opt = torch.optim.AdamW(netz.parameters(), lr=a.lr, weight_decay=0.05)
-    plan = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=schritte * a.epochen, pct_start=0.08)
-    bester, start = 0.0, time.time()
-    for ep in range(a.epochen):
-        netz.train()
-        perm = rng.permutation(len(y))
-        summe = 0.0
-        t0 = time.time()
-        for s in range(schritte):
-            # sortierte Indizes schonen den Plattenzugriff beim memmap
-            bx, by = stapel(x, y, np.sort(perm[s * a.batch:(s + 1) * a.batch]), rng, True)
-            verlust = F.cross_entropy(netz(bx), by, label_smoothing=0.02)
-            opt.zero_grad(set_to_none=True)
-            verlust.backward()
-            opt.step()
-            plan.step()
-            summe += verlust.item()
-            if s % 200 == 0:
-                print(f"ep {ep} schritt {s}/{schritte} verlust {verlust.item():.4f} "
-                      f"{(s + 1) * a.batch / (time.time() - t0):.0f} Bilder/s", flush=True)
-        acc, vl = bewerte(netz, vx, vy)
-        print(f"== Epoche {ep}: train {summe / schritte:.4f} val_acc {acc:.5f} val_loss {vl:.4f} "
-              f"Zeit {(time.time() - start) / 60:.1f} min", flush=True)
-        torch.save(netz.state_dict(), TMP / "letztes.pt")
-        if acc >= bester:
-            bester = acc
-            torch.save(netz.state_dict(), TMP / "bestes.pt")
-        if (time.time() - start) / 60 > a.minuten:
-            break
+    gesamt = a.bilder // a.batch
+    bester, start, schritt, fortschritt = 0.0, time.time(), 0, 0.0
+    perm, pos = rng.permutation(len(y)), 0
+    summe, anzahl = 0.0, 0
+    netz.train()
+    while fortschritt < 1.0:
+        if pos + a.batch > len(y):
+            perm, pos = rng.permutation(len(y)), 0
+        # sortierte Indizes schonen den Plattenzugriff beim memmap
+        bx, by = stapel(x, y, np.sort(perm[pos:pos + a.batch]), rng, True)
+        pos += a.batch
+        # Ein-Zyklus-Plan nach dem weiter fortgeschrittenen Maß: Bildmenge oder Zeitbudget.
+        # So endet die Lernrate auch auf einem stark ausgelasteten Rechner bei fast null.
+        fortschritt = max((schritt + 1) / gesamt, (time.time() - start) / 60 / a.minuten)
+        f = min(fortschritt, 1.0)
+        lr = a.lr * (0.1 + 0.9 * f / 0.08) if f < 0.08 else a.lr * (0.005 + 0.995 * 0.5 * (1 + np.cos(np.pi * (f - 0.08) / 0.92)))
+        for g in opt.param_groups:
+            g["lr"] = float(lr)
+        verlust = F.cross_entropy(netz(bx), by, label_smoothing=0.02)
+        opt.zero_grad(set_to_none=True)
+        verlust.backward()
+        opt.step()
+        summe += verlust.item()
+        anzahl += 1
+        schritt += 1
+        if schritt % 500 == 0 or fortschritt >= 1.0:
+            acc, vl = bewerte(netz, vx, vy)
+            netz.train()
+            print(f"schritt {schritt} ({100 * f:.0f} %) train {summe / anzahl:.4f} val_acc {acc:.5f} val_loss {vl:.4f} "
+                  f"lr {lr:.2e} {schritt * a.batch / (time.time() - start):.0f} Bilder/s", flush=True)
+            summe, anzahl = 0.0, 0
+            torch.save(netz.state_dict(), TMP / "letztes.pt")
+            if acc >= bester:
+                bester = acc
+                torch.save(netz.state_dict(), TMP / "bestes.pt")
     print("fertig, beste val_acc", bester)
 
 

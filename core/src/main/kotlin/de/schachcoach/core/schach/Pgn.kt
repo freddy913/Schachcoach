@@ -14,8 +14,9 @@ object Pgn {
     fun export(partien: List<Zugbaum>): String = partien.joinToString("\n") { export(it) }
 
     fun export(stand: ZugbaumStand): String {
-        val ergebnis = stand.tags["Result"]?.takeIf { it in ERGEBNISSE }
-            ?: stand.status(stand.hauptvariante().last().id).ergebnis
+        // das Brett geht vor; der Tag zählt nur ohne Brettende (z. B. Aufgabe)
+        val ergebnis = stand.status(stand.hauptvariante().last().id).ergebnis.takeIf { it != "*" }
+            ?: stand.tags["Result"]?.takeIf { it in ERGEBNISSE } ?: "*"
         val tags = LinkedHashMap<String, String>()
         for (n in PFLICHT) tags[n] = stand.tags[n] ?: if (n == "Date") "????.??.??" else "?"
         tags["Result"] = ergebnis
@@ -88,17 +89,23 @@ object Pgn {
 
     // --- Import ---
 
+    // Android (ICU) verlangt maskierte { } ] auch dort, wo die Desktop-JVM sie duldet
     private val TOKEN = Regex(
         """(?m)^%.*$""" +
-            """|\[\s*(\w+)\s+"((?:\\.|[^"\\\r\n])*)"\s*]""" + // 1,2: Tag
-            """|\{([^}]*)}?""" +                                 // 3: Klammerkommentar
-            """|;([^\n]*)""" +                                   // 4: Zeilenkommentar
-            """|([()])""" +                                      // 5: Variante
-            """|\$(\d+)""" +                                     // 6: NAG
-            """|(1-0|0-1|1/2-1/2|\*)""" +                        // 7: Ergebnis
-            """|\d+\s*\.+|\.+""" +                               // Zugnummer
-            """|([^\s{}();$.*]+(?:\.p\.)?)"""                    // 8: Zug
+            """|\[\s*([\w-]+)\s+"((?:\\.|[^"\\\r\n])*)"\s*\]""" +                     // 1,2: Tag
+            """|\[[ \t]*([\w-]+)[ \t]+"([^\r\n]*)"[ \t]*\][ \t]*(?=[\r\n]|\z)""" +   // 3,4: Tag mit nackten "
+            """|^[ \t]*\[[^\r\n]*|\[[^\]\r\n]*\]""" +                                 // unlesbare [...]-Zeile
+            """|\{([^\}]*)\}?""" +                                                        // 5: Klammerkommentar
+            """|;([^\n]*)""" +                                                              // 6: Zeilenkommentar
+            """|([()])""" +                                                                 // 7: Variante
+            """|\$(\d+)""" +                                                                // 8: NAG
+            """|(1-0|0-1|1/2-1/2|\*)""" +                                                   // 9: Ergebnis
+            """|\d+\s*\.+|\.+""" +                                                          // Zugnummer
+            """|([^\s\{\}();$.*]+(?:\.p\.)?)"""                                               // 10: Zug
     )
+
+    /** Zeichen ohne Bedeutung für den Baum: Nummer ohne Punkt, Neuerung, Stellungsurteil. */
+    private val UEBERGEHEN = setOf("N", "=", "+=", "=+", "+/-", "-/+", "+-", "-+")
 
     private val ZEICHEN = mapOf("!" to 1, "?" to 2, "!!" to 3, "??" to 4, "!?" to 5, "?!" to 6)
 
@@ -107,23 +114,24 @@ object Pgn {
         var leser = Leser()
         for (m in TOKEN.findAll(text.removePrefix("\uFEFF"))) {
             val g = m.groups
+            val name = g[1] ?: g[3]
             when {
-                g[1] != null -> {
+                name != null -> {
                     if (leser.zuegeBegonnen) { partien += leser.abschluss(); leser = Leser() }
-                    leser.tags[g[1]!!.value] = g[2]!!.value.replace(Regex("""\\(.)"""), "$1")
+                    leser.tags[name.value] = (g[2] ?: g[4])!!.value.replace(Regex("""\\(.)"""), "$1")
                 }
-                g[3] != null -> leser.kommentar(g[3]!!.value)
-                g[4] != null -> leser.kommentar(g[4]!!.value)
-                g[5] != null -> leser.klammer(g[5]!!.value == "(")
-                g[6] != null -> leser.nag(g[6]!!.value.toIntOrNull())
-                g[7] != null -> {
+                g[5] != null -> leser.kommentar(g[5]!!.value)
+                g[6] != null -> leser.kommentar(g[6]!!.value)
+                g[7] != null -> leser.klammer(g[7]!!.value == "(")
+                g[8] != null -> leser.nag(g[8]!!.value.toIntOrNull())
+                g[9] != null -> {
                     // Ergebnis in einer Variante beendet die Partie nicht
                     if (leser.tiefe == 0) {
-                        if (leser.tags["Result"] == null) leser.tags["Result"] = g[7]!!.value
+                        if (leser.tags["Result"] == null) leser.tags["Result"] = g[9]!!.value
                         partien += leser.abschluss(); leser = Leser()
                     }
                 }
-                g[8] != null -> leser.zug(g[8]!!.value)
+                g[10] != null -> leser.zug(g[10]!!.value)
             }
         }
         if (leser.tags.isNotEmpty() || leser.zuegeBegonnen) partien += leser.abschluss()
@@ -139,14 +147,24 @@ object Pgn {
         private val stapel = ArrayDeque<Int>()
         private var variantenAnfang = false
         private var vorKommentar = ""
+        /** Kommentar vor dem ersten Zug. */
+        private var vorab = ""
+        /** Fehler in der Hauptlinie: Rest der Partie verwerfen. */
+        private var abgebrochen = false
+        /** > 0: defekte Variante wird bis zu ihrer schließenden Klammer übergangen. */
+        private var ueberspringen = 0
         val tiefe get() = stapel.size
+        private val stumm get() = abgebrochen || ueberspringen > 0
 
         private fun baum(): Zugbaum? {
             if (baum == null && !kaputt) {
                 try {
                     val fen = tags["FEN"]
-                    baum = if (fen == null) Zugbaum() else Zugbaum(fen)
-                    tags.filterKeys { it != "FEN" && it != "SetUp" }.forEach { baum!!.setzeTag(it.key, it.value) }
+                    val b = if (fen == null) Zugbaum() else Zugbaum(fen)
+                    // "Result" erst am Ende, sonst würde ihn jeder Zug wieder entfernen
+                    tags.filterKeys { it != "FEN" && it != "SetUp" && it != "Result" }.forEach { b.setzeTag(it.key, it.value) }
+                    b.setzeKommentar(0, vorab)
+                    baum = b
                 } catch (e: IllegalArgumentException) {
                     kaputt = true
                     fehler += e.message ?: "Ungültige FEN"
@@ -156,47 +174,62 @@ object Pgn {
         }
 
         fun kommentar(text: String) {
-            zuegeBegonnen = true
+            // vor dem ersten Zug noch keine Partie beginnen: es können Tags folgen
+            if (!zuegeBegonnen) { vorab = "$vorab $text"; return }
             val b = baum() ?: return
-            if (fehler.isNotEmpty()) return
+            if (stumm) return
             if (variantenAnfang) vorKommentar = "$vorKommentar $text"
             else b.setzeKommentar(b.aktuell.id, "${b.aktuell.kommentar} $text")
         }
 
         fun nag(n: Int?) {
             val b = baum() ?: return
-            if (n != null && fehler.isEmpty() && b.aktuell.zug != null && !variantenAnfang)
+            if (n != null && !stumm && b.aktuell.zug != null && !variantenAnfang)
                 b.setzeNags(b.aktuell.id, b.aktuell.nags + n)
         }
 
         fun klammer(auf: Boolean) {
             zuegeBegonnen = true
             val b = baum() ?: return
-            if (fehler.isNotEmpty()) return
-            if (auf) {
-                if (b.aktuell.zug == null) { fehler += "Variante ohne Zug davor"; return }
-                stapel.addLast(b.aktuell.id)
-                b.zurueck()
-                variantenAnfang = true
-            } else {
-                if (stapel.isEmpty()) { fehler += "Klammer ohne Anfang"; return }
-                b.gehZu(stapel.removeLast())
-                variantenAnfang = false
-                vorKommentar = ""
+            if (abgebrochen) return
+            if (ueberspringen > 0) {
+                ueberspringen += if (auf) 1 else -1
+                if (ueberspringen == 0) verlasseVariante(b)
+                return
             }
+            if (auf) {
+                stapel.addLast(b.aktuell.id)
+                if (b.aktuell.zug == null) fehler("Variante ohne Zug davor")
+                else {
+                    b.zurueck()
+                    variantenAnfang = true
+                }
+            } else if (stapel.isEmpty()) fehler("Klammer ohne Anfang")
+            else verlasseVariante(b)
+        }
+
+        private fun verlasseVariante(b: Zugbaum) {
+            b.gehZu(stapel.removeLast())
+            variantenAnfang = false
+            vorKommentar = ""
+        }
+
+        private fun fehler(text: String) {
+            fehler += text
+            if (stapel.isEmpty()) abgebrochen = true else ueberspringen = 1
         }
 
         fun zug(wort: String) {
-            zuegeBegonnen = true
-            val b = baum() ?: return
-            if (fehler.isNotEmpty()) return
             val zeichen = wort.takeLastWhile { it == '!' || it == '?' }
             val san = wort.dropLast(zeichen.length)
+            if (san in UEBERGEHEN || san == "e.p." || (san.isNotEmpty() && san.all { it.isDigit() })) return
             if (san.isEmpty()) { ZEICHEN[zeichen]?.let { nag(it) }; return }
-            if (san == "e.p.") return
+            zuegeBegonnen = true
+            val b = baum() ?: return
+            if (stumm) return
             val k = b.ziehSan(san)
             if (k == null) {
-                fehler += "Illegaler oder unlesbarer Zug \"$wort\" nach \"${b.aktuell.san}\" in ${b.aktuell.fen}"
+                fehler("Illegaler oder unlesbarer Zug \"$wort\" nach \"${b.aktuell.san}\" in ${b.aktuell.fen}")
                 return
             }
             ZEICHEN[zeichen]?.let { nag(it) }
@@ -209,7 +242,8 @@ object Pgn {
 
         fun abschluss(): PgnPartie {
             val b = baum()
-            if (fehler.isEmpty() && stapel.isNotEmpty()) fehler += "Variante nicht geschlossen"
+            if (!abgebrochen && (stapel.isNotEmpty() || ueberspringen > 0)) fehler += "Variante nicht geschlossen"
+            tags["Result"]?.let { b?.setzeTag("Result", it) }
             b?.zumAnfang()
             return PgnPartie(b, fehler.toList())
         }
