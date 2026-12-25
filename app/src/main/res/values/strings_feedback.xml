@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt von tools/texte_erzeugen.py aus DeutscheTexte.kt, nicht von Hand ändern.
+     Nur deutsch (translatable=false): die Platzhalterformen sind deutsche Grammatik. -->
+<resources>
+    <string name="fb_einstufung_bester" translatable="false" formatted="false">Bester Zug</string>
+    <string name="fb_einstufung_gut" translatable="false" formatted="false">Guter Zug</string>
+    <string name="fb_einstufung_ungenauigkeit" translatable="false" formatted="false">Ungenauigkeit</string>
+    <string name="fb_einstufung_fehler" translatable="false" formatted="false">Fehler</string>
+    <string name="fb_einstufung_patzer" translatable="false" formatted="false">Patzer</string>
+    <string name="fb_genauigkeit_eigene_berechnung" translatable="false" formatted="false">Die Genauigkeit ist eine eigene Berechnung dieser App und nicht mit anderen Plattformen vergleichbar.</string>
+    <string name="fb_matt_gegeben" translatable="false" formatted="false">Schachmatt! Mit diesem Zug hast du die Partie entschieden.</string>
+    <string name="fb_matt_eingeleitet" translatable="false" formatted="false">Du hast jetzt ein erzwungenes Matt in {n|Zug|Zügen}.</string>
+    <string name="fb_matt_verpasst" translatable="false" formatted="false">{zug} hätte ein erzwungenes Matt in {n|Zug|Zügen} eingeleitet.</string>
+    <string name="fb_matt_trotzdem_gewonnen" translatable="false" formatted="false">Deine Stellung ist trotzdem weiterhin klar besser.</string>
+    <string name="fb_matt_laenger" translatable="false" formatted="false">Mit {zug} wäre das Matt {d|Zug|Züge} früher gekommen.</string>
+    <string name="fb_matt_zugelassen" translatable="false" formatted="false">Jetzt kann dein Gegner dich in {n|Zug|Zügen} erzwungen mattsetzen.</string>
+    <string name="fb_matt_unvermeidbar" translatable="false" formatted="false">Das Matt gegen dich ließ sich hier schon nicht mehr verhindern.</string>
+    <string name="fb_patt_gegeben" translatable="false" formatted="false">Patt: Dein Gegner hat keinen legalen Zug und steht nicht im Schach. Die Partie ist damit remis.</string>
+    <string name="fb_gut_gabel" translatable="false" formatted="false">Gabel: {figur:Dein_nom} greift gleichzeitig {ziele:akk} an.</string>
+    <string name="fb_gut_fesselung" translatable="false" formatted="false">Fesselung: {figur:Dein_nom} fesselt {ziel:akk}, denn dahinter steht {hinter:nom}.</string>
+    <string name="fb_gut_schlag" translatable="false" formatted="false">Du schlägst {figur:akk} und bekommst auf diesem Feld mehr, als du hergibst.</string>
+    <string name="fb_gut_zurueckschlagen" translatable="false" formatted="false">Du schlägst {figur:akk} zurück.</string>
+    <string name="fb_gut_zurueckschlagen_ausgleich" translatable="false" formatted="false">Du schlägst {figur:akk} zurück und stellst damit das Material wieder her.</string>
+    <string name="fb_gut_rettet" translatable="false" formatted="false">Du bringst {figur:dein_akk} in Sicherheit.</string>
+    <string name="fb_gut_rochade" translatable="false" formatted="false">Mit der Rochade verlässt dein König die Mitte und dein Turm kommt ins Spiel.</string>
+    <string name="fb_gut_entwicklung" translatable="false" formatted="false">Du entwickelst {figur:dein_akk}.</string>
+    <string name="fb_gut_zentrum" translatable="false" formatted="false">Du besetzt mit einem Bauern das Zentrumsfeld {feld}.</string>
+    <string name="fb_gut_umwandlung" translatable="false" formatted="false">Dein Bauer wird zu {figur:ein_dat}.</string>
+    <string name="fb_idee_matt_gegeben" translatable="false" formatted="false">Dieser Zug setzt sofort matt.</string>
+    <string name="fb_idee_matt" translatable="false" formatted="false">Damit leitest du ein erzwungenes Matt in {n|Zug|Zügen} ein.</string>
+    <string name="fb_idee_gabel" translatable="false" formatted="false">Danach greift {figur:dein_nom} gleichzeitig {ziele:akk} an.</string>
+    <string name="fb_idee_fesselung" translatable="false" formatted="false">Danach fesselt {figur:dein_nom} {ziel:akk}, denn dahinter steht {hinter:nom}.</string>
+    <string name="fb_idee_schlag" translatable="false" formatted="false">Der Zug schlägt {figur:akk}, und auf diesem Feld bekommst du mehr, als du hergibst.</string>
+    <string name="fb_idee_zurueckschlagen" translatable="false" formatted="false">Der Zug schlägt {figur:akk} zurück.</string>
+    <string name="fb_idee_zurueckschlagen_ausgleich" translatable="false" formatted="false">Der Zug schlägt {figur:akk} zurück und stellt damit das Material wieder her.</string>
+    <string name="fb_idee_rettet" translatable="false" formatted="false">Der Zug sichert {figur:dein_akk}.</string>
+    <string name="fb_idee_rochade" translatable="false" formatted="false">Die Rochade bringt deinen König aus der Mitte und deinen Turm ins Spiel.</string>
+    <string name="fb_idee_entwicklung" translatable="false" formatted="false">Der Zug entwickelt {figur:dein_akk}.</string>
+    <string name="fb_idee_zentrum" translatable="false" formatted="false">Der Zug besetzt mit einem Bauern das Zentrumsfeld {feld}.</string>
+    <string name="fb_idee_umwandlung" translatable="false" formatted="false">Dein Bauer wird dabei zu {figur:ein_dat}.</string>
+    <string name="fb_figur_zieht_ungedeckt" translatable="false" formatted="false">{figur:Dein_nom} ist dort angegriffen und ungedeckt.</string>
+    <string name="fb_figur_zieht_schlagbar" translatable="false" formatted="false">{figur:Dein_nom} ist dort angegriffen und nicht ausreichend gedeckt.</string>
+    <string name="fb_figur_entbloesst" translatable="false" formatted="false">Durch deinen Zug ist {figur:dein_nom} jetzt angegriffen und nicht ausreichend gedeckt.</string>
+    <string name="fb_figur_haengt_weiterhin" translatable="false" formatted="false">{figur:Dein_nom} ist weiterhin angegriffen und nicht ausreichend gedeckt.</string>
+    <string name="fb_figur_schlagbar" translatable="false" formatted="false">{figur:Dein_nom} ist angegriffen und nicht ausreichend gedeckt.</string>
+    <string name="fb_gabel_erlaubt" translatable="false" formatted="false">Dein Zug erlaubt die Gabel {zug}: Dann greift {figur:nom} gleichzeitig {ziele:dein_akk} an.</string>
+    <string name="fb_fesselung_eigene" translatable="false" formatted="false">{figur:Dein_nom} ist jetzt gefesselt, weil dahinter dein König steht.</string>
+    <string name="fb_material_verlust" translatable="false" formatted="false">In der stärksten Antwortfolge ({folge}) verlierst du Material im Wert von {n|Bauerneinheit|Bauerneinheiten}.</string>
+    <string name="fb_koenig_rochade_verloren" translatable="false" formatted="false">Dein König darf danach nicht mehr rochieren.</string>
+    <string name="fb_koenig_rochade_teilweise" translatable="false" formatted="false">Du verlierst damit eine deiner beiden Rochademöglichkeiten.</string>
+    <string name="fb_koenig_schild" translatable="false" formatted="false">Der Bauernzug lockert den Bauernschutz vor deinem König.</string>
+    <string name="fb_entwicklung_dame_frueh" translatable="false" formatted="false">Du ziehst die Dame früh, obwohl deine Springer und Läufer noch kaum entwickelt sind.</string>
+    <string name="fb_alternative_besser" translatable="false" formatted="false">{zug} war besser: {prozent} % Gewinnchance statt {gespielt} %.</string>
+    <string name="fb_alternative_etwas_besser" translatable="false" formatted="false">{zug} war noch etwas genauer.</string>
+    <string name="fb_alternative_sicher" translatable="false" formatted="false">Nach {zug} wäre keine deiner Figuren unzureichend gedeckt.</string>
+    <string name="fb_hinweis_einzig" translatable="false" formatted="false">Das ist dein einziger legaler Zug.</string>
+    <string name="fb_hinweis_matt_droht" translatable="false" formatted="false">Achtung: Dir droht ein erzwungenes Matt in {n|Zug|Zügen}. Dieser Zug hält am längsten dagegen.</string>
+    <string name="fb_hinweis_engine" translatable="false" formatted="false">Diesen Zug bewertet die Engine am höchsten (Gewinnchance etwa {prozent} %).</string>
+    <string name="fb_staerke_matt" translatable="false" formatted="false">Du hast die Partie in Zug {zugnr} mit {zug} durch Matt entschieden.</string>
+    <string name="fb_staerke_taktik" translatable="false" formatted="false">In Zug {zugnr} hast du mit {zug} eine taktische Gelegenheit genutzt.</string>
+    <string name="fb_staerke_entwicklung" translatable="false" formatted="false">Du hast in der Eröffnung zügig entwickelt: {n|Leichtfigur|Leichtfiguren} bis Zug 10.</string>
+    <string name="fb_staerke_rochade" translatable="false" formatted="false">Du hast früh rochiert (Zug {zugnr}) und deinen König aus der Mitte gebracht.</string>
+    <string name="fb_staerke_serie" translatable="false" formatted="false">Von Zug {von} bis Zug {bis} hast du {n|Zug|Züge} in Folge ohne Ungenauigkeit gespielt.</string>
+    <string name="fb_staerke_keine_patzer" translatable="false" formatted="false">Du hast die ganze Partie ohne Patzer gespielt.</string>
+    <string name="fb_staerke_beste_zuege" translatable="false" formatted="false">Bei {n} von {gesamt} Zügen in noch offener Stellung hast du den besten Zug gefunden.</string>
+    <string name="fb_staerke_eroeffnung" translatable="false" formatted="false">Deine ersten {n|Zug|Züge} waren solide, ohne eine einzige Ungenauigkeit.</string>
+    <string name="fb_staerke_einzelner_zug" translatable="false" formatted="false">In Zug {zugnr} hast du mit {zug} den besten Zug gefunden.</string>
+    <string name="fb_staerke_keine" translatable="false" formatted="false">In dieser Partie lässt sich keine Stärke sicher belegen.</string>
+    <string name="fb_schwerpunkt_matt_verpasst" translatable="false" formatted="false">Matts erkennen: {n|verpasstes Matt|verpasste Matts} in dieser Partie.</string>
+    <string name="fb_schwerpunkt_matt_zugelassen" translatable="false" formatted="false">Königsgefahr sehen: {n|Zug hat|Züge haben} ein erzwungenes Matt gegen dich zugelassen.</string>
+    <string name="fb_schwerpunkt_haengende_figuren" translatable="false" formatted="false">Figuren decken: Bei {n|Zug|Zügen} blieb danach eine Figur unzureichend gedeckt.</string>
+    <string name="fb_schwerpunkt_gabeln" translatable="false" formatted="false">Gabeln vorhersehen: {n|Zug hat|Züge haben} deinem Gegner eine Gabel erlaubt.</string>
+    <string name="fb_schwerpunkt_chancen" translatable="false" formatted="false">Taktische Chancen nutzen: {n|Gelegenheit blieb|Gelegenheiten blieben} ungenutzt.</string>
+    <string name="fb_schwerpunkt_material" translatable="false" formatted="false">Material zusammenhalten: {n|Zug hat|Züge haben} Material gekostet.</string>
+    <string name="fb_schwerpunkt_koenig" translatable="false" formatted="false">Königssicherheit: {n|Zug hat|Züge haben} den Schutz deines Königs geschwächt.</string>
+    <string name="fb_schwerpunkt_eroeffnung" translatable="false" formatted="false">Eröffnung: {n|früher Zug hat|frühe Züge haben} Entwicklung oder Zentrum vernachlässigt.</string>
+    <string name="fb_schwerpunkt_rechnen" translatable="false" formatted="false">Varianten durchrechnen: {n|Zug hat|Züge haben} deutlich Gewinnchancen gekostet.</string>
+    <string name="fb_schwerpunkt_keine" translatable="false" formatted="false">Aus dieser Partie ergibt sich kein klarer Trainingsschwerpunkt.</string>
+    <string name="fb_uebung_matt_verpasst" translatable="false" formatted="false">Löse täglich fünf Aufgaben „Matt in 1“ und „Matt in 2“ und prüfe in jeder Stellung zuerst alle Schachgebote.</string>
+    <string name="fb_uebung_matt_zugelassen" translatable="false" formatted="false">Frage dich vor jedem Zug: Welche Schachgebote hat mein Gegner danach? Spiele dazu die Wendepunkte dieser Partie noch einmal.</string>
+    <string name="fb_uebung_haengende_figuren" translatable="false" formatted="false">Zähle vor jedem Zug für jede deiner Figuren die Angreifer und Verteidiger.</string>
+    <string name="fb_uebung_gabeln" translatable="false" formatted="false">Übe Gabelaufgaben mit Springer und Dame und suche nach jedem Gegnerzug nach Doppelangriffen.</string>
+    <string name="fb_uebung_chancen" translatable="false" formatted="false">Prüfe in jeder Stellung nacheinander Schachgebote, Schlagzüge und Drohungen. Taktikaufgaben helfen dabei.</string>
+    <string name="fb_uebung_material" translatable="false" formatted="false">Rechne bei jedem Schlagwechsel bis zum letzten Schlagzug und vergleiche das Material.</string>
+    <string name="fb_uebung_koenig" translatable="false" formatted="false">Rochiere früh und ziehe die Bauern vor deinem König nur mit einem konkreten Grund.</string>
+    <string name="fb_uebung_eroeffnung" translatable="false" formatted="false">Spiele fünf Partien mit diesem Plan: Zentrumsbauer, Springer und Läufer entwickeln, rochieren, dann erst die Dame.</string>
+    <string name="fb_uebung_rechnen" translatable="false" formatted="false">Nimm dir bei kritischen Stellungen Zeit für zwei Kandidatenzüge und rechne jeweils die beste Antwort mit.</string>
+    <string name="fb_fortschritt_genauigkeit_besser" translatable="false" formatted="false">Deine Genauigkeit ist gestiegen: {jetzt} % nach durchschnittlich {frueher} % ({n|frühere Partie|frühere Partien}).</string>
+    <string name="fb_fortschritt_genauigkeit_schlechter" translatable="false" formatted="false">Deine Genauigkeit lag diesmal bei {jetzt} %, zuvor im Schnitt bei {frueher} % ({n|frühere Partie|frühere Partien}).</string>
+    <string name="fb_fortschritt_genauigkeit_gleich" translatable="false" formatted="false">Deine Genauigkeit ist stabil: {jetzt} % nach durchschnittlich {frueher} % ({n|frühere Partie|frühere Partien}).</string>
+    <string name="fb_fortschritt_patzer_weniger" translatable="false" formatted="false">Du hast anteilig weniger gepatzt als in deinen früheren Partien.</string>
+    <string name="fb_fortschritt_patzer_mehr" translatable="false" formatted="false">Du hast anteilig öfter gepatzt als in deinen früheren Partien.</string>
+    <string name="fb_wendepunkt_gegner" translatable="false" formatted="false">Zug {zugnr}: Dein Gegner spielte {zug}. Deine Gewinnchance stieg dadurch von {vorher} % auf {nachher} %.</string>
+    <string name="fb_gegner_zug" translatable="false" formatted="false">Dein Gegner spielte {zug}.</string>
+    <string name="fb_zusammenfassung_titel" translatable="false" formatted="false">Meine Partieauswertung</string>
+    <string name="fb_zusammenfassung_genauigkeit_weiss" translatable="false" formatted="false">Genauigkeit Weiß: {prozent} %</string>
+    <string name="fb_zusammenfassung_genauigkeit_schwarz" translatable="false" formatted="false">Genauigkeit Schwarz: {prozent} %</string>
+    <string name="fb_zusammenfassung_fehlerzahl" translatable="false" formatted="false">Patzer: {patzer}, Fehler: {fehler}, Ungenauigkeiten: {ungenau}</string>
+    <string name="fb_zusammenfassung_staerken" translatable="false" formatted="false">Stärken:</string>
+    <string name="fb_zusammenfassung_schwerpunkte" translatable="false" formatted="false">Daran kannst du arbeiten:</string>
+    <string name="fb_zusammenfassung_fortschritt" translatable="false" formatted="false">Fortschritt:</string>
+</resources>

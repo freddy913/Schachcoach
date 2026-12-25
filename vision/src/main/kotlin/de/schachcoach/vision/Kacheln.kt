@@ -10,6 +10,8 @@ import kotlin.math.roundToInt
 /** Zerlegung in Feldkacheln. Reihenfolge: zeilenweise von oben-links (bei richtiger Ausrichtung a8..h1). */
 object Kacheln {
     const val GROESSE = 64
+    const val FOTO_HOEHE = 96
+    const val FOTO_KANTE = 1600
 
     /**
      * 64 RGB-Kacheln 64x64 aus dem 512x512-Brett. [rand] ist der je Seite abgeschnittene Anteil der
@@ -45,6 +47,40 @@ object Kacheln {
         val aus = Mat()
         Imgproc.warpPerspective(rgb, aus, h, Size(GROESSE.toDouble(), (GROESSE * (1 + oben)).roundToInt().toDouble()))
         listOf(rgb, verschiebung, h, leer).forEach { it.release() }
+        return aus
+    }
+
+    /**
+     * Die 64 Ausschnitte 64x96 (RGB) fuer das Foto-Modell, zeilenweise in Bildreihenfolge des Fundes.
+     * Geometrie wie [erweitert] mit oben=0.5; groessere Bilder werden vorher mit INTER_AREA auf
+     * [FOTO_KANTE] verkleinert (wie beim Training). Aufrufer gibt die Mats frei.
+     */
+    fun foto(bild: Mat, fund: Brettfund): List<Mat> {
+        val rgb = Bildtools.nachRgb(bild)
+        val (arbeit, k) = Bildtools.verkleinere(rgb, FOTO_KANTE)
+        rgb.release()
+        val h = fund.homographie.clone()
+        // Homographie gilt fuer das Originalbild: erst zurueck skalieren
+        for (z in 0 until 3) {
+            h.put(z, 0, h.get(z, 0)[0] / k)
+            h.put(z, 1, h.get(z, 1)[0] / k)
+        }
+        val leer = Mat()
+        val aus = (0 until 64).map { i ->
+            val t = Bildtools.matrix(
+                1.0, 0.0, -(i % 8) * GROESSE.toDouble(),
+                0.0, 1.0, -(i / 8 - 0.5) * GROESSE,
+                0.0, 0.0, 1.0,
+            )
+            val m = Mat()
+            org.opencv.core.Core.gemm(t, h, 1.0, leer, 0.0, m)
+            val feld = Mat()
+            Imgproc.warpPerspective(arbeit, feld, m, Size(GROESSE.toDouble(), FOTO_HOEHE.toDouble()))
+            t.release()
+            m.release()
+            feld
+        }
+        listOf(arbeit, h, leer).forEach { it.release() }
         return aus
     }
 

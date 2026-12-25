@@ -54,6 +54,8 @@ class Bilderkennung(
     private val erkenner: FigurenErkenner,
     private val schwelle: Double = 0.8,
     private val randzuschnitt: Double = 0.0,
+    /** Optional: Modell fuer Fotos, bekommt die 64x96-Ausschnitte aus [Kacheln.foto]. */
+    private val fotoErkenner: FigurenErkenner? = null,
 ) {
     fun erkenne(bild: Mat): Erkennung {
         val fund = finder.finde(bild) ?: return leer()
@@ -66,10 +68,14 @@ class Bilderkennung(
         return try { erkenne(bild, fund) } finally { fund.gibFrei() }
     }
 
-    /** Mit vorhandenem Fund; der Fund bleibt Eigentum des Aufrufers. */
-    fun erkenne(bild: Mat, fund: Brettfund): Erkennung {
-        val kacheln = Kacheln.zerlege(fund.brett, randzuschnitt)
-        val p = try { erkenner.klassifiziere(kacheln) } finally { kacheln.forEach { it.release() } }
+    /**
+     * Mit vorhandenem Fund; der Fund bleibt Eigentum des Aufrufers. [istFoto]: Foto-Modell verwenden
+     * (Standard: nach Art des Fundes; bei Kamerabildern true setzen, auch wenn senkrecht fotografiert).
+     */
+    fun erkenne(bild: Mat, fund: Brettfund, istFoto: Boolean = fund.art == Art.FOTO): Erkennung {
+        val modell = fotoErkenner?.takeIf { istFoto }
+        val kacheln = if (modell != null) Kacheln.foto(bild, fund) else Kacheln.zerlege(fund.brett, randzuschnitt)
+        val p = try { (modell ?: erkenner).klassifiziere(kacheln) } finally { kacheln.forEach { it.release() } }
         require(p.size == 64 && p.all { it.size == 13 }) { "Erkenner muss 64x13 liefern" }
         val roh = List(64) { i -> p[i].indices.maxByOrNull { p[i][it] }!! }
         val sicher = List(64) { p[it][roh[it]].toDouble() }

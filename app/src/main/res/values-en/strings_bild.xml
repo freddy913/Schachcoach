@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bild_galerie">Choose picture</string>
+    <string name="bild_kamera">Take photo</string>
+    <string name="bild_keine_kamera">No camera app found.</string>
+    <string name="bild_kamera_verweigert">Without camera permission you cannot take photos. Gallery pictures still work.</string>
+    <string name="bild_app_einstellungen">Open app settings</string>
+    <string name="bild_erkennt">Reading the board …</string>
+    <string name="bild_unlesbar">The picture cannot be opened.</string>
+    <string name="ecken_titel">Board corners</string>
+    <string name="ecken_anleitung">Drag the circles onto the four corners of the board.</string>
+    <string name="ecken_lesen">Read board</string>
+    <string name="ecken_beschreibung">Picture with four movable board corners</string>
+    <string name="ecke_ol">Top left corner</string>
+    <string name="ecke_or">Top right corner</string>
+    <string name="ecke_ur">Bottom right corner</string>
+    <string name="ecke_ul">Bottom left corner</string>
+    <string name="ecke_links">left</string>
+    <string name="ecke_rechts">right</string>
+    <string name="ecke_hoch">up</string>
+    <string name="ecke_runter">down</string>
+    <string name="korrektur_original">Original picture with detected grid</string>
+    <string name="korrektur_ecken">Adjust corners</string>
+    <string name="korrektur_zugrecht_fehlt">Choose who is to move.</string>
+    <string name="zug_weiss">White to move</string>
+    <string name="zug_schwarz">Black to move</string>
+    <string name="meldung_kein_brett">No board found. Set the four corners by hand.</string>
+    <string name="meldung_fehler">Recognition did not run. Adjust the corners or set the pieces yourself.</string>
+    <string name="meldung_unsicher">Recognition is uncertain. Compare the board with the picture.</string>
+    <string name="meldung_ausrichtung">Check where a1 is. If wrong: “Rotate”.</string>
+    <plurals name="meldung_unsichere_felder">
+        <item quantity="one">%d square is uncertain and marked.</item>
+        <item quantity="other">%d squares are uncertain and marked.</item>
+    </plurals>
+</resources>

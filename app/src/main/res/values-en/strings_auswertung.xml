@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auswertung_farbfrage">Which color did you play?</string>
+    <string name="auswertung_beide">Both</string>
+    <string name="auswertung_deine_farbe">Your color: %s · change</string>
+    <string name="auswertung_laeuft">Evaluated %1$d of %2$d moves …</string>
+    <string name="auswertung_abgebrochen">Evaluation cancelled.</string>
+    <string name="auswertung_neu_starten">Restart</string>
+    <string name="auswertung_fehler">The engine did not respond.</string>
+    <string name="auswertung_leer">This game has no moves.</string>
+    <string name="auswertung_teilen">Share summary</string>
+    <string name="auswertung_prozent">%d%%</string>
+    <string name="auswertung_genauigkeit">Accuracy</string>
+    <string name="auswertung_staerken">Your strengths</string>
+    <string name="auswertung_schwerpunkte">Work on this</string>
+    <string name="auswertung_fortschritt">Progress</string>
+    <string name="auswertung_verlauf">Course (White winning chance)</string>
+    <string name="auswertung_antippen">Tap the chart to pick a move.</string>
+    <string name="auswertung_auswahl">%1$s · White %2$d%%</string>
+    <string name="auswertung_stellung_ansehen">View position</string>
+    <string name="auswertung_diagramm">Evaluation over the game</string>
+    <string name="auswertung_naechster">Next move</string>
+    <string name="auswertung_vorheriger">Previous move</string>
+    <string name="auswertung_wendepunkte">Turning points</string>
+    <string name="auswertung_alle_zuege">All moves</string>
+</resources>

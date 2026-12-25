@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bild_galerie">Bild aus Galerie</string>
+    <string name="bild_kamera">Foto aufnehmen</string>
+    <string name="bild_keine_kamera">Keine Kamera-App gefunden.</string>
+    <string name="bild_kamera_verweigert">Ohne Kamera-Berechtigung kannst du nicht fotografieren. Bilder aus der Galerie gehen weiterhin.</string>
+    <string name="bild_app_einstellungen">App-Einstellungen öffnen</string>
+    <string name="bild_erkennt">Brett wird gelesen …</string>
+    <string name="bild_unlesbar">Das Bild lässt sich nicht öffnen.</string>
+    <string name="ecken_titel">Brettecken</string>
+    <string name="ecken_anleitung">Zieh die Kreise auf die vier Ecken des Spielfelds.</string>
+    <string name="ecken_lesen">Brett lesen</string>
+    <string name="ecken_beschreibung">Bild mit vier verschiebbaren Brettecken</string>
+    <string name="ecke_ol">Ecke oben links</string>
+    <string name="ecke_or">Ecke oben rechts</string>
+    <string name="ecke_ur">Ecke unten rechts</string>
+    <string name="ecke_ul">Ecke unten links</string>
+    <string name="ecke_links">nach links</string>
+    <string name="ecke_rechts">nach rechts</string>
+    <string name="ecke_hoch">nach oben</string>
+    <string name="ecke_runter">nach unten</string>
+    <string name="korrektur_original">Originalbild mit erkanntem Raster</string>
+    <string name="korrektur_ecken">Ecken anpassen</string>
+    <string name="korrektur_zugrecht_fehlt">Wähle, wer am Zug ist.</string>
+    <string name="zug_weiss">Weiß am Zug</string>
+    <string name="zug_schwarz">Schwarz am Zug</string>
+    <string name="meldung_kein_brett">Kein Brett gefunden. Setz die vier Ecken von Hand.</string>
+    <string name="meldung_fehler">Die Erkennung ist nicht gelaufen. Passe die Ecken an oder setz die Figuren selbst.</string>
+    <string name="meldung_unsicher">Die Erkennung ist unsicher. Vergleiche das Brett mit dem Bild.</string>
+    <string name="meldung_ausrichtung">Prüfe, wo a1 liegt. Falls falsch: „Drehen“.</string>
+    <plurals name="meldung_unsichere_felder">
+        <item quantity="one">%d Feld ist unsicher und markiert.</item>
+        <item quantity="other">%d Felder sind unsicher und markiert.</item>
+    </plurals>
+</resources>

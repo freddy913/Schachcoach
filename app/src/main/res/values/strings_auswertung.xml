@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auswertung_farbfrage">Welche Farbe hast du gespielt?</string>
+    <string name="auswertung_beide">Beide</string>
+    <string name="auswertung_deine_farbe">Deine Farbe: %s · ändern</string>
+    <string name="auswertung_laeuft">Zug %1$d von %2$d bewertet …</string>
+    <string name="auswertung_abgebrochen">Auswertung abgebrochen.</string>
+    <string name="auswertung_neu_starten">Neu starten</string>
+    <string name="auswertung_fehler">Die Engine hat nicht geantwortet.</string>
+    <string name="auswertung_leer">Diese Partie enthält keine Züge.</string>
+    <string name="auswertung_teilen">Zusammenfassung teilen</string>
+    <string name="auswertung_prozent">%d %%</string>
+    <string name="auswertung_genauigkeit">Genauigkeit</string>
+    <string name="auswertung_staerken">Deine Stärken</string>
+    <string name="auswertung_schwerpunkte">Daran arbeiten</string>
+    <string name="auswertung_fortschritt">Fortschritt</string>
+    <string name="auswertung_verlauf">Verlauf (Gewinnchance Weiß)</string>
+    <string name="auswertung_antippen">Tippe ins Diagramm, um einen Zug zu wählen.</string>
+    <string name="auswertung_auswahl">%1$s · Weiß %2$d %%</string>
+    <string name="auswertung_stellung_ansehen">Stellung ansehen</string>
+    <string name="auswertung_diagramm">Bewertungsverlauf der Partie</string>
+    <string name="auswertung_naechster">Nächster Zug</string>
+    <string name="auswertung_vorheriger">Vorheriger Zug</string>
+    <string name="auswertung_wendepunkte">Wendepunkte</string>
+    <string name="auswertung_alle_zuege">Alle Züge</string>
+</resources>

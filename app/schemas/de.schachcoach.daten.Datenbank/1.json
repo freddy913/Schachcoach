@@ -1,0 +1,113 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "30be169c113b2af95f8db6fb9556cb7c",
+    "entities": [
+      {
+        "tableName": "partie",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `titel` TEXT NOT NULL, `pgn` TEXT NOT NULL, `pfad` TEXT NOT NULL, `erstellt` INTEGER NOT NULL, `geaendert` INTEGER NOT NULL, `gespeichert` INTEGER NOT NULL, `nutzerfarbe` TEXT, `engineSeite` TEXT, `gedreht` INTEGER NOT NULL, `genauigkeit` REAL, `bewerteteZuege` INTEGER, `patzer` INTEGER, `fehler` INTEGER, `ungenauigkeiten` INTEGER, `ausgewertet` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titel",
+            "columnName": "titel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pgn",
+            "columnName": "pgn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pfad",
+            "columnName": "pfad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "erstellt",
+            "columnName": "erstellt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "geaendert",
+            "columnName": "geaendert",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gespeichert",
+            "columnName": "gespeichert",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nutzerfarbe",
+            "columnName": "nutzerfarbe",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "engineSeite",
+            "columnName": "engineSeite",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "gedreht",
+            "columnName": "gedreht",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "genauigkeit",
+            "columnName": "genauigkeit",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "bewerteteZuege",
+            "columnName": "bewerteteZuege",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "patzer",
+            "columnName": "patzer",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fehler",
+            "columnName": "fehler",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ungenauigkeiten",
+            "columnName": "ungenauigkeiten",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ausgewertet",
+            "columnName": "ausgewertet",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '30be169c113b2af95f8db6fb9556cb7c')"
+    ]
+  }
+}

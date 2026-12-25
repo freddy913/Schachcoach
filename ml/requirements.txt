@@ -1,0 +1,8 @@
+# Stand der Trainingsumgebung (Python 3.13, nur CPU)
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+CairoSVG==2.9.1
+chess==2.0.0
+torch==2.16.0
+tensorflow-cpu==2.22.1
+ai-edge-litert==2.5.0

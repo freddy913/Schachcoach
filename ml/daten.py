@@ -419,19 +419,21 @@ def kachel(rng, klasse):
 
 
 def block(args):
-    seed, n = args
+    global VERFORMEN
+    seed, n, *stufe = args
+    VERFORMEN = bool(stufe and stufe[0])
     rng = np.random.default_rng(seed)
     y = np.where(rng.random(n) < 0.2, 0, rng.integers(1, 13, n)).astype(np.uint8)
     x = np.stack([kachel(rng, int(k)) for k in y])
     return x, y
 
 
-def bauen(name, n, seed, prozesse=2):
+def bauen(name, n, seed, verformen=False, prozesse=2):
     TMP.mkdir(parents=True, exist_ok=True)
     x = np.lib.format.open_memmap(TMP / f"{name}_x.npy", "w+", np.uint8, (n, 64, 64, 3))
     y = np.zeros(n, np.uint8)
     teil = 2000
-    auftraege = [(seed + i, min(teil, n - i * teil)) for i in range((n + teil - 1) // teil)]
+    auftraege = [(seed + i, min(teil, n - i * teil), verformen) for i in range((n + teil - 1) // teil)]
     with Pool(prozesse) as p:
         for i, (bx, by) in enumerate(p.imap(block, auftraege)):
             x[i * teil:i * teil + len(by)] = bx
@@ -446,14 +448,12 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "bauen"
     cache_bauen()
     if cmd == "bauen2":
-        VERFORMEN = True
-        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000)
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=True)
         print("fertig")
     elif cmd == "bauen":
         bauen("val", int(os.environ.get("N_VAL", 16000)), 900_000)
         bauen("train", int(os.environ.get("N_TRAIN", 420_000)), 1)
-        VERFORMEN = True  # wird per fork an die Arbeitsprozesse vererbt
-        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000)
+        bauen("train2", int(os.environ.get("N_TRAIN2", 200_000)), 5000, verformen=True)
         print("fertig")
     elif cmd == "kontakt":
         x, y = block((int(sys.argv[2]) if len(sys.argv) > 2 else 5, 160))

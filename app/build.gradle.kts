@@ -15,6 +15,12 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         ndk { abiFilters += "arm64-v8a" }
+        // Nur für den x86-Emulator auf dem Entwicklungsrechner: gradle -PemulatorAbi=x86_64 :app:assembleDebug
+        // (erwartet app/emulator/jniLibs/x86_64/libstockfish.so, siehe README). Nie ausliefern.
+        providers.gradleProperty("emulatorAbi").orNull?.let { ndk { abiFilters.clear(); abiFilters += it } }
+    }
+    if (providers.gradleProperty("emulatorAbi").isPresent) {
+        sourceSets.getByName("debug").jniLibs.directories.add("emulator/jniLibs")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -24,7 +30,22 @@ android {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1,DEPENDENCIES,LICENSE*,NOTICE*}" }
     }
     androidResources { noCompress += "tflite" }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1536m"
+                // Screenshots der Tests nach build/screens schreiben.
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Bei gedrosseltem Maven Central: Ordner mit den android-all-Jars vorgeben.
+                System.getenv("ROBOLECTRIC_DEPS")?.let { ordner ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", ordner)
+                }
+            }
+        }
+    }
     lint { abortOnError = true; warningsAsErrors = false; checkDependencies = true }
 }
 

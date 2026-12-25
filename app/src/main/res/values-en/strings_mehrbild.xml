@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mehrbild_kopf">Several pictures</string>
+    <string name="mehrbild_galerie">Choose pictures</string>
+    <string name="mehrbild_neu">New game</string>
+    <string name="mehrbild_verwerfen_titel">Start over?</string>
+    <string name="mehrbild_verwerfen">The pictures and corrections of this set are removed. Saved games remain.</string>
+    <string name="mehrbild_erkennt">Reading picture %1$d of %2$d …</string>
+    <string name="mehrbild_laedt">Loading pictures …</string>
+    <string name="mehrbild_rechnet">Searching for moves …</string>
+    <plurals name="mehrbild_unlesbar">
+        <item quantity="one">%d picture could not be opened.</item>
+        <item quantity="other">%d pictures could not be opened.</item>
+    </plurals>
+    <string name="mehrbild_umsortiert">The pictures were sorted. Check the order.</string>
+    <string name="mehrbild_wiederholung">Identical positions were merged. Check whether that is right.</string>
+    <string name="mehrbild_auswahl_ungueltig">An earlier move choice no longer fits. Please choose again.</string>
+    <plurals name="mehrbild_ungelesen">
+        <item quantity="one">%d picture has not been read yet.</item>
+        <item quantity="other">%d pictures have not been read yet.</item>
+    </plurals>
+    <string name="mehrbild_fortsetzen">Continue reading</string>
+    <string name="mehrbild_nicht_verwendet">Not used</string>
+    <string name="mehrbild_nicht_gelesen">Not read yet.</string>
+    <string name="mehrbild_stellung_ungueltig">This position is not possible. Please correct it.</string>
+    <string name="mehrbild_stellung">Position %d</string>
+    <plurals name="mehrbild_gleiche">
+        <item quantity="one">%d identical picture</item>
+        <item quantity="other">%d identical pictures</item>
+    </plurals>
+    <string name="mehrbild_pruefen">Uncertain squares, please check</string>
+    <string name="mehrbild_ziehen">Drag to reorder</string>
+    <string name="mehrbild_hoch">Move position %d up</string>
+    <string name="mehrbild_runter">Move position %d down</string>
+    <string name="mehrbild_miniatur">Original picture</string>
+    <string name="mehrbild_korrigieren">Correct</string>
+    <string name="mehrbild_entfernen">Remove</string>
+    <string name="mehrbild_wer_zieht">Who is to move here?</string>
+    <string name="mehrbild_zug">Move: %s</string>
+    <string name="mehrbild_zug_gewaehlt">Chosen by you: %s</string>
+    <string name="mehrbild_aendern">Change</string>
+    <plurals name="mehrbild_moeglich">
+        <item quantity="one">Please confirm: %d possible line</item>
+        <item quantity="other">Please choose: %d possible lines</item>
+    </plurals>
+    <string name="mehrbild_waehlen">Choose move</string>
+    <string name="mehrbild_gekuerzt">There are more options. A picture in between helps.</string>
+    <string name="mehrbild_luecke">Gap: at least one picture is missing here.</string>
+    <string name="mehrbild_ergaenzen">Add picture</string>
+    <string name="mehrbild_hinzufuegen">Add pictures</string>
+    <plurals name="mehrbild_offen">
+        <item quantity="one">%d transition still open.</item>
+        <item quantity="other">%d transitions still open.</item>
+    </plurals>
+    <string name="mehrbild_zu_wenig">A game needs at least two different positions.</string>
+    <string name="mehrbild_speichern">Save game</string>
+    <string name="mehrbild_gespeichert">Game saved.</string>
+    <string name="mehrbild_pgn_teilen">Share PGN</string>
+    <string name="mehrbild_pgn_datei">PGN as file</string>
+    <string name="mehrbild_titel">Game from pictures, %s</string>
+</resources>

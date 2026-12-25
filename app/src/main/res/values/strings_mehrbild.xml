@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mehrbild_kopf">Mehrere Bilder</string>
+    <string name="mehrbild_galerie">Bilder aus Galerie</string>
+    <string name="mehrbild_neu">Neue Partie</string>
+    <string name="mehrbild_verwerfen_titel">Neu beginnen?</string>
+    <string name="mehrbild_verwerfen">Die Bilder und Korrekturen dieser Zusammenstellung werden entfernt. Gespeicherte Partien bleiben.</string>
+    <string name="mehrbild_erkennt">Bild %1$d von %2$d wird gelesen …</string>
+    <string name="mehrbild_laedt">Bilder werden geladen …</string>
+    <string name="mehrbild_rechnet">Züge werden gesucht …</string>
+    <plurals name="mehrbild_unlesbar">
+        <item quantity="one">%d Bild ließ sich nicht öffnen.</item>
+        <item quantity="other">%d Bilder ließen sich nicht öffnen.</item>
+    </plurals>
+    <string name="mehrbild_umsortiert">Die Bilder wurden sortiert. Prüfe die Reihenfolge.</string>
+    <string name="mehrbild_wiederholung">Gleiche Stellungen wurden zusammengefasst. Prüfe, ob das stimmt.</string>
+    <string name="mehrbild_auswahl_ungueltig">Eine frühere Zugwahl passt nicht mehr. Bitte wähle neu.</string>
+    <plurals name="mehrbild_ungelesen">
+        <item quantity="one">%d Bild ist noch nicht gelesen.</item>
+        <item quantity="other">%d Bilder sind noch nicht gelesen.</item>
+    </plurals>
+    <string name="mehrbild_fortsetzen">Weiter lesen</string>
+    <string name="mehrbild_nicht_verwendet">Nicht verwendet</string>
+    <string name="mehrbild_nicht_gelesen">Noch nicht gelesen.</string>
+    <string name="mehrbild_stellung_ungueltig">Diese Stellung ist nicht möglich. Bitte korrigieren.</string>
+    <string name="mehrbild_stellung">Stellung %d</string>
+    <plurals name="mehrbild_gleiche">
+        <item quantity="one">%d gleiches Bild</item>
+        <item quantity="other">%d gleiche Bilder</item>
+    </plurals>
+    <string name="mehrbild_pruefen">Unsichere Felder, bitte prüfen</string>
+    <string name="mehrbild_ziehen">Ziehen, um die Reihenfolge zu ändern</string>
+    <string name="mehrbild_hoch">Stellung %d nach oben</string>
+    <string name="mehrbild_runter">Stellung %d nach unten</string>
+    <string name="mehrbild_miniatur">Originalbild</string>
+    <string name="mehrbild_korrigieren">Korrigieren</string>
+    <string name="mehrbild_entfernen">Entfernen</string>
+    <string name="mehrbild_wer_zieht">Wer ist hier am Zug?</string>
+    <string name="mehrbild_zug">Zug: %s</string>
+    <string name="mehrbild_zug_gewaehlt">Von dir gewählt: %s</string>
+    <string name="mehrbild_aendern">Ändern</string>
+    <plurals name="mehrbild_moeglich">
+        <item quantity="one">Bitte bestätigen: %d mögliche Zugfolge</item>
+        <item quantity="other">Bitte wählen: %d mögliche Zugfolgen</item>
+    </plurals>
+    <string name="mehrbild_waehlen">Zug wählen</string>
+    <string name="mehrbild_gekuerzt">Es gibt weitere Möglichkeiten. Ein Bild dazwischen hilft.</string>
+    <string name="mehrbild_luecke">Lücke: Hier fehlt mindestens ein Bild.</string>
+    <string name="mehrbild_ergaenzen">Bild ergänzen</string>
+    <string name="mehrbild_hinzufuegen">Bilder hinzufügen</string>
+    <plurals name="mehrbild_offen">
+        <item quantity="one">Noch %d Übergang offen.</item>
+        <item quantity="other">Noch %d Übergänge offen.</item>
+    </plurals>
+    <string name="mehrbild_zu_wenig">Für eine Partie braucht es mindestens zwei verschiedene Stellungen.</string>
+    <string name="mehrbild_speichern">Partie speichern</string>
+    <string name="mehrbild_gespeichert">Partie gespeichert.</string>
+    <string name="mehrbild_pgn_teilen">PGN teilen</string>
+    <string name="mehrbild_pgn_datei">PGN als Datei</string>
+    <string name="mehrbild_titel">Partie aus Bildern, %s</string>
+</resources>

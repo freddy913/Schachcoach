@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eigene Zeichnung: vier Brettfelder und ein Zugpfeil in Springerform. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFEBD3AE" android:pathData="M30,30h24v24H30zM54,54h24v24H54z" />
+    <path android:fillColor="#FFAD7C53" android:pathData="M54,30h24v24H54zM30,54h24v24H30z" />
+    <path android:strokeColor="#FF0D3331" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M42,68V42H61" />
+    <path android:fillColor="#FF0D3331" android:pathData="M58,31l15,11 -15,11z" />
+</vector>
