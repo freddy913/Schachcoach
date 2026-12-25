@@ -4,7 +4,7 @@ Android-App für Schachanalyse: Bilder und Fotos einlesen, Stellungen einrichten
 
 ## APK installieren
 
-`lieferung/Schachcoach-debug.apk` aufs Handy kopieren, antippen und „Unbekannte Apps installieren“ für den Dateimanager erlauben. Oder per USB: `adb install -r lieferung/Schachcoach-debug.apk`.
+Die APK liegt lokal unter `lieferung/`, auf GitHub unter „Releases“ (über 100 MB, zu groß für das Repository). Datei `Schachcoach-debug.apk` aufs Handy kopieren, antippen und „Unbekannte Apps installieren“ für den Dateimanager erlauben. Oder per USB: `adb install -r lieferung/Schachcoach-debug.apk`.
 
 Voraussetzung: Android 8.0 oder neuer, 64-Bit-Gerät (arm64-v8a).
 

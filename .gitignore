@@ -9,3 +9,4 @@ __pycache__/
 app/src/main/jniLibs/
 toolchain/
 app/emulator/
+lieferung/*.apk
